@@ -155,9 +155,9 @@ $showsHelp = in_array($field['type'], ['rows', 'asset'], true);
             ?>
             <div class="asset" data-field="<?= e($name) ?>" data-kind="asset" data-value="<?= e($uploaded) ?>" data-builtin="<?= e($builtin) ?>">
                 <img class="asset__preview" src="<?= e($shown) ?>" alt=""<?= $shown === '' ? ' hidden' : '' ?>>
-                <span class="asset__default"<?= $uploaded !== '' ? ' hidden' : '' ?>><?= $builtin !== '' ? "the site's own" : 'none' ?></span>
+                <span class="asset__default"<?= $uploaded !== '' ? ' hidden' : '' ?>><?= $builtin !== '' ? 'default' : 'none' ?></span>
                 <button class="button" type="button" id="<?= e($id) ?>" data-asset-upload>Replace</button>
-                <button class="button" type="button" data-asset-clear<?= $uploaded === '' ? ' hidden' : '' ?>><?= $builtin !== '' ? "Back to the site's own" : 'Remove' ?></button>
+                <button class="button" type="button" data-asset-clear<?= $uploaded === '' ? ' hidden' : '' ?>><?= $builtin !== '' ? 'Reset' : 'Remove' ?></button>
                 <input type="file" accept="<?= e(implode(',', $field['accept'] ?? ['image/*'])) ?>" hidden>
             </div>
             <?php if (isset($field['help'])): ?>

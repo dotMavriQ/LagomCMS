@@ -121,7 +121,7 @@ for (const asset of form.querySelectorAll('[data-kind="asset"]')) {
     };
     preview.addEventListener('error', showNone);
     preview.addEventListener('load', () => {
-        if (asset.dataset.value === '') fallback.textContent = 'the site\'s own';
+        if (asset.dataset.value === '') fallback.textContent = 'default';
     });
     // The picture may have failed before this script was even running, in which case the
     // error event has already come and gone. A finished image with no width is a failed one.
