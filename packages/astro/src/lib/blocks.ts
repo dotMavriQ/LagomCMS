@@ -3,7 +3,7 @@
  *  It knows these blocks: paragraph, heading, blockquote, list, code, table, image, html,
  *  thematic_break and footnote_definition, plus the four the editor inserts as blocks of
  *  their own: callout, figure, gallery and embed. Inline, it knows strong, em, code and link,
- *  and footnote references. A block it does not know is left out, so a new kind of block in
+ *  footnote references, and key combinations written ++Ctrl+Shift+T++ (see keysToHtml). A block it does not know is left out, so a new kind of block in
  *  the editor needs a case added here before it shows on the site.
  */
 import { createHighlighter, type Highlighter } from 'shiki';
@@ -24,6 +24,20 @@ function getHighlighter() {
 	return highlighterPromise;
 }
 
+/** Key combinations in running text: ++Ctrl+C++ or ++AltGr+Shift+C++ becomes
+ *  <kbd class="keys"><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>, the nesting HTML itself uses for "press
+ *  these together". The ++…++ form is the one Python-Markdown's Keys extension and MkDocs Material
+ *  use, so it reads the same as it does elsewhere. A key that is itself a plus sign is written
+ *  "Plus". It runs on already-escaped text and never inside inline code, so `++x++` stays literal. */
+const KEYS = /(?<![\w+])\+\+([^\s+](?:[^+\n]|\+(?!\+))*?)\+\+(?![\w+])/g;
+function keysToHtml(escaped: string): string {
+	return escaped.replace(KEYS, (_, combo: string) => {
+		const keys = combo.split('+').map((k) => k.trim()).filter(Boolean);
+		const caps = keys.map((k) => `<kbd>${k === 'Plus' ? '+' : k}</kbd>`);
+		return `<kbd class="keys">${caps.join('<span class="keys__plus">+</span>')}</kbd>`;
+	});
+}
+
 function spansToHtml(spans: Span[] | Record<string, never> | undefined, footnoteRefs: Map<string, number>): string {
 	if (!spans || !Array.isArray(spans)) return ''; // LagomCMS emits `{}` for an empty table cell
 	return spans
@@ -38,6 +52,7 @@ function spansToHtml(spans: Span[] | Record<string, never> | undefined, footnote
 				return `<sup><a href="#user-content-fn-${esc(label)}" id="user-content-fnref-${esc(label)}" data-footnote-ref aria-describedby="footnote-label">${n}</a></sup>`;
 			}
 			let text = esc(s.text ?? '');
+			if (!s.marks?.includes('code')) text = keysToHtml(text);
 			for (const mark of s.marks ?? []) {
 				if (mark === 'strong') text = `<strong>${text}</strong>`;
 				else if (mark === 'em') text = `<em>${text}</em>`;
