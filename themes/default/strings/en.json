@@ -1,0 +1,26 @@
+{
+  "min_read": "{n} min read",
+  "on_this_page": "On this page",
+  "toc": "Table of contents",
+  "older": "older",
+  "newer": "newer",
+  "more_posts": "More posts",
+  "tags": "Tags",
+  "other_languages": "Read this post in another language",
+  "illustration_for": "Illustration for {title}",
+  "footnotes": "Footnotes",
+  "months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sept",
+    "Oct",
+    "Nov",
+    "Dec"
+  ]
+}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<article class="simple-page container" data-lagom-live="true">
+<h1>{{ d.title }}</h1>
+<div class="prose post-body">{{ d.body|safe }}</div>
+</article>
+{% endblock %}

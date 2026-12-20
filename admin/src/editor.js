@@ -13,6 +13,7 @@
  *   rendered.js     tables and raw HTML, drawn as what they are
  */
 
+import { tr } from './locale.js';
 import { closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -27,7 +28,8 @@ import { upload } from './api.js';
 import { fenceText, setMediaUrl } from './blocks.js';
 import { footnotes, tidyFootnotes } from './footnotes.js';
 import { livePreview } from './livepreview.js';
-import { slashMenu } from './slash.js';
+import { setImagePicker, slashMenu } from './slash.js';
+import { bubble, inserter, linkSelection, openInserter, smartPaste } from './qol.js';
 
 /**
  * Colours for code inside fenced blocks. The values are CSS variables from
@@ -72,18 +74,6 @@ function toggleWrap(marker) {
     };
 }
 
-/** Ctrl+K: turn the selection into a link and put the cursor where the address goes. */
-function insertLink(view) {
-    const { state } = view;
-    const range = state.selection.main;
-    const text = state.sliceDoc(range.from, range.to);
-    view.dispatch({
-        changes: { from: range.from, to: range.to, insert: `[${text}]()` },
-        selection: { anchor: range.from + text.length + 3 },
-    });
-    return true;
-}
-
 /**
  * Upload images that were pasted or dropped, and insert them where the cursor is.
  * One image becomes a figure, several become a gallery.
@@ -112,8 +102,18 @@ async function insertImages(view, files, mediaUrl) {
     return true;
 }
 
-export function createEditor(host, { text, mediaUrl, onChange, onSave }) {
+export function createEditor(host, { text, mediaUrl, onChange, onSave, onCommand }) {
     setMediaUrl(mediaUrl);
+
+    // "/image": pick files from disk, upload them, insert a figure or a gallery.
+    setImagePicker((view, multiple) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.multiple = multiple;
+        input.addEventListener('change', () => input.files?.length && insertImages(view, input.files, mediaUrl));
+        input.click();
+    });
 
     const view = new EditorView({
         parent: host,
@@ -133,13 +133,18 @@ export function createEditor(host, { text, mediaUrl, onChange, onSave }) {
 
                 livePreview,
                 slashMenu,
+                inserter,
+                bubble,
+                smartPaste,
                 footnotes,
 
                 keymap.of([
                     { key: 'Mod-b', run: toggleWrap('**') },
                     { key: 'Mod-i', run: toggleWrap('*') },
                     { key: 'Mod-e', run: toggleWrap('`') },
-                    { key: 'Mod-k', run: insertLink },
+                    // Ctrl+K: with words selected, link them. With nothing selected, the command palette.
+                    { key: 'Mod-k', run: (v) => (v.state.selection.main.empty ? (onCommand?.('palette'), true) : linkSelection(v)) },
+                    { key: 'Mod-Enter', run: openInserter },
                     { key: 'Mod-s', run: () => { onSave(); return true; } },
                     ...closeBracketsKeymap,
                     ...completionKeymap,
@@ -150,7 +155,7 @@ export function createEditor(host, { text, mediaUrl, onChange, onSave }) {
                 ]),
 
                 // The browser's own spellchecker, in the text you write.
-                EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' }),
+                EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences', 'aria-label': tr('Text') }),
 
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) onChange();
@@ -188,5 +193,24 @@ export function createEditor(host, { text, mediaUrl, onChange, onSave }) {
         // Put the footnotes in the order they are used. Done just before a save.
         tidy: () => tidyFootnotes(view),
         focus: () => view.focus(),
+        setText: (next) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } }),
+        // The headings, for the outline: [{level, text, pos}].
+        headings: () => {
+            const out = [];
+            let fence = false;
+            for (let n = 1; n <= view.state.doc.lines; n++) {
+                const line = view.state.doc.line(n);
+                if (line.text.startsWith('```')) fence = !fence;
+                const m = !fence && /^(#{1,6})\s+(.*)$/.exec(line.text);
+                if (m) out.push({ level: m[1].length, text: m[2], pos: line.from });
+            }
+            return out;
+        },
+        insertBlock: () => openInserter(view),
+        jumpTo: (pos) => {
+            view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 80 }) });
+            view.focus();
+        },
+        view,
     };
 }

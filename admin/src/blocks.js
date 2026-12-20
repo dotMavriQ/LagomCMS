@@ -1,3 +1,4 @@
+import { tr } from './locale.js';
 /**
  * Custom blocks: the things plain Markdown has no syntax for.
  *
@@ -30,32 +31,32 @@ import { getJson, upload } from './api.js';
 
 export const BLOCKS = {
     figure: {
-        label: 'Figure',
+        label: tr('Figure'),
         hint: 'One image, with a caption',
         fields: [
-            { name: 'src', label: 'Image', kind: 'image' },
-            { name: 'alt', label: 'Alt text', hint: 'What a reader who cannot see the image should know.' },
-            { name: 'caption', label: 'Caption' },
-            { name: 'link', label: 'Link', hint: 'Optional. Where a click on the image goes.' },
-            { name: 'size', label: 'Size', kind: 'choice', options: ['normal', 'wide', 'small'] },
+            { name: 'src', label: tr('Image'), kind: 'image' },
+            { name: 'alt', label: tr('Alt text'), hint: 'What a reader who cannot see the image should know.' },
+            { name: 'caption', label: tr('Caption') },
+            { name: 'link', label: tr('Link'), hint: 'Optional. Where a click on the image goes.' },
+            { name: 'size', label: tr('Size'), kind: 'choice', options: ['normal', 'wide', 'small'] },
         ],
         blank: { src: '', alt: '', caption: '' },
     },
     gallery: {
-        label: 'Gallery',
+        label: tr('Gallery'),
         hint: 'Several images in a grid',
         fields: [
-            { name: 'images', label: 'Images', kind: 'images' },
-            { name: 'caption', label: 'Caption' },
+            { name: 'images', label: tr('Images'), kind: 'images' },
+            { name: 'caption', label: tr('Caption') },
         ],
         blank: { images: [] },
     },
     embed: {
-        label: 'Embed',
+        label: tr('Video or embed'),
         hint: 'A video or a page from elsewhere',
         fields: [
-            { name: 'url', label: 'Address', hint: 'YouTube and Vimeo become players. Anything else becomes a link card.' },
-            { name: 'caption', label: 'Caption' },
+            { name: 'url', label: tr('Address'), hint: 'YouTube and Vimeo become players. Anything else becomes a link card.' },
+            { name: 'caption', label: tr('Caption') },
         ],
         blank: { url: '' },
     },
@@ -168,7 +169,7 @@ export class BlockWidget extends WidgetType {
         } else {
             wrapper.append(bar, preview(this.type, data));
             if (definition) {
-                const edit = element('button', 'block__button', 'Edit');
+                const edit = element('button', 'block__button', tr('Edit'));
                 edit.type = 'button';
                 edit.addEventListener('click', async () => {
                     const changed = await editBlock(this.type, data);
@@ -182,9 +183,9 @@ export class BlockWidget extends WidgetType {
         }
 
         // The escape hatch: put the cursor inside, which makes the raw JSON appear.
-        const source = element('button', 'block__button', 'Source');
+        const source = element('button', 'block__button', tr('Source'));
         source.type = 'button';
-        source.title = 'Show the Markdown behind this block';
+        source.title = tr('Show the Markdown behind this block');
         source.addEventListener('click', () => {
             const range = fenceAt(view, wrapper);
             if (range) {
@@ -233,7 +234,7 @@ function uploadButton(label, multiple, onUploaded) {
 
     picker.addEventListener('change', async () => {
         button.disabled = true;
-        button.textContent = 'Uploading…';
+        button.textContent = tr('Uploading…');
         try {
             for (const file of picker.files) onUploaded(await upload(mediaUrl, file));
         } catch (error) {
@@ -290,7 +291,7 @@ export function editBlock(type, original) {
                 draw();
             };
             draw();
-            row.append(shown, uploadButton(data.src ? 'Replace' : 'Upload', false, use), libraryStrip(use));
+            row.append(shown, uploadButton(data.src ? tr('Replace') : tr('Upload'), false, use), libraryStrip(use));
         } else if (field.kind === 'images') {
             const list = element('div', 'dialog__images');
             const draw = () => {
@@ -300,10 +301,10 @@ export function editBlock(type, original) {
                     thumb.src = item.src;
                     const alt = element('input');
                     alt.type = 'text';
-                    alt.placeholder = 'Alt text';
+                    alt.placeholder = tr('Alt text');
                     alt.value = item.alt ?? '';
                     alt.addEventListener('input', () => { item.alt = alt.value; });
-                    const remove = element('button', 'block__button', 'Remove');
+                    const remove = element('button', 'block__button', tr('Remove'));
                     remove.type = 'button';
                     remove.addEventListener('click', () => { data.images.splice(i, 1); draw(); });
                     entry.append(thumb, alt, remove);
@@ -315,7 +316,7 @@ export function editBlock(type, original) {
                 draw();
             };
             draw();
-            row.append(list, uploadButton('Add images', true, add), libraryStrip(add));
+            row.append(list, uploadButton(tr('Add images'), true, add), libraryStrip(add));
         } else {
             row.append(simpleControl(field, data[field.name], (value) => { data[field.name] = value; }));
         }
@@ -325,10 +326,10 @@ export function editBlock(type, original) {
     }
 
     const actions = element('div', 'dialog__actions');
-    const cancel = element('button', 'button', 'Cancel');
+    const cancel = element('button', 'button', tr('Cancel'));
     cancel.type = 'button';
     cancel.addEventListener('click', () => dialog.close('cancel'));
-    const done = element('button', 'button button--primary', 'Done');
+    const done = element('button', 'button button--primary', tr('Done'));
     done.value = 'done';
     actions.append(cancel, done);
     form.append(actions);

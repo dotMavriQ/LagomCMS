@@ -1,0 +1,40 @@
+{% macro menu_line(entry) %}{% set d = entry.definition %}<div class="tree__row"><a class="tree__item" href="/admin/{{ d.name }}"{% if d.name == current %} aria-current="page"{% endif %}><span class="tree__name">{{ d.label|tr }}</span>{% if not d.singleton %}<span class="tree__count">{{ entry.count }}</span>{% endif %}</a>{% if not d.singleton %}<a class="tree__add" href="/admin/{{ d.name }}/new" title="{{ 'New in'|tr }} {{ d.label|tr }}">{{ icon('plus') }}<span class="sr-only">{{ 'New in'|tr }} {{ d.label|tr }}</span></a>{% endif %}</div>{% endmacro %}<!doctype html>
+<html lang="{{ user.editor_language }}">
+<head>
+{% include "head.html" %}
+</head>
+<body>
+<div class="app" data-app>
+    <aside class="sidebar" aria-label="{{ "Content"|tr }}">
+        <div class="sidebar__top">
+            <a class="brand" href="/admin"{% if is_start %} aria-current="page"{% endif %} title="{{ "Start page"|tr }}"><span class="brand__mark" aria-hidden="true"></span><span class="sr-only">{{ 'LagomCMS, start page'|tr }}</span></a>
+            <button class="ghost" type="button" data-quick-open title="{{ "Find anything (Ctrl+K)"|tr }}">{{ icon('search') }}<span class="sr-only">{{ "Find anything"|tr }}</span></button>
+        </div>
+        <nav class="tree">
+            {% for group in menu %}<div class="tree__section">{% for entry in group %}{{ menu_line(entry) }}{% endfor %}</div>{% endfor %}
+        </nav>
+        {% if settings %}<nav class="tree tree--settings" aria-label="{{ "Settings"|tr }}">{% for entry in settings %}{{ menu_line(entry) }}{% endfor %}</nav>{% endif %}
+        <div class="publish" data-site-status data-state="{{ publishing.state }}" data-finished="{{ publishing.finished }}" data-seconds="{{ publishing.seconds }}" data-message="{{ publishing.message }}">
+            <span class="publish__dot" aria-hidden="true"></span>
+            <span class="publish__text" role="status" data-site-status-text>{{ {'never': 'Site not published yet', 'building': 'Publishing…', 'published': 'Site is up to date', 'failed': 'Publishing failed'}[publishing.state]|tr }}</span>
+            <form method="post" action="/admin/publish" data-site-status-again{% if publishing.state not in ['never', 'failed'] %} hidden{% endif %}><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="publish__again" type="submit">{{ 'publish' if publishing.state == 'never' else 'try again' }}</button></form>
+        </div>
+        <div class="sidebar__bottom">
+            <a class="sidebar__user" href="/admin/account"{% if is_account %} aria-current="page"{% endif %} title="{{ "Your account"|tr }}">{{ user.email }}</a>
+            <button class="ghost" type="button" data-theme-toggle title="{{ "Light or dark"|tr }}">{{ icon('sun') }}<span class="sr-only">{{ "Switch between light and dark"|tr }}</span></button>
+            <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="ghost" type="submit" title="{{ "Sign out"|tr }}">{{ icon('logout') }}<span class="sr-only">{{ "Sign out"|tr }}</span></button></form>
+        </div>
+    </aside>
+    <main class="pane">
+{{ content|safe }}
+    </main>
+</div>
+<dialog class="switcher" id="quick-open" aria-label="{{ "Find anything"|tr }}">
+    <input type="text" placeholder="{{ "Find a document, or type > for commands…"|tr }}" autocomplete="off" spellcheck="false" data-switcher-input>
+    <ul class="switcher__results" data-switcher-results></ul>
+</dialog>
+<script type="application/json" id="editor-labels">{{ editor_js|tojson }}</script>
+<script type="application/json" id="lagom-outline">{{ outline|tojson }}</script>
+<script type="module" src="/admin/build/app.js?v={{ v }}"></script>
+</body>
+</html>

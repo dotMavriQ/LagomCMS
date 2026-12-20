@@ -1,0 +1,14 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ title|tr }} · Lagom</title>
+<link rel="preload" href="/admin/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/admin/admin.css?v={{ v }}">
+<script>
+    (function () {
+        try {
+            var saved = localStorage.getItem('blog-theme');
+            if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+        } catch (e) { /* private mode: just follow the OS */ }
+    })();
+</script>

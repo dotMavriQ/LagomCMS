@@ -1,0 +1,12 @@
+{% import "parts.html" as parts %}<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs">{{ parts.crumbs_parent(definition, tabs) }}<a href="/admin/{{ definition.name }}">{{ definition.label|tr }}</a><span aria-hidden="true">/</span><span>{{ "New"|tr }}</span></nav>
+</header>
+{{ parts.tab_row(tabs, definition) }}
+<form class="note stack" method="post" action="/admin/{{ definition.name }}/new">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}">
+    {% if error %}<p class="notice notice--error" role="alert">{{ error|tr }}</p>{% endif %}
+    <textarea class="note__title" name="title" rows="1" placeholder="{{ "Untitled"|tr }}" aria-label="{{ "Title"|tr }}" required autofocus data-autogrow data-slug-source>{{ document_title }}</textarea>
+    <label class="field"><span>{{ "Address"|tr }}</span><input type="text" name="slug" value="{{ slug }}" placeholder="{{ "made from the title"|tr }}" pattern="[a-z0-9][a-z0-9_\-]*" spellcheck="false" data-slug-target><small>{{ "This becomes the folder name and the last part of the URL. It starts life as a draft."|tr }}</small></label>
+    <p><button class="button button--primary" type="submit">{{ "Create and start writing"|tr }}</button></p>
+</form>

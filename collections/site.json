@@ -1,0 +1,188 @@
+{
+    "name": "site",
+    "label": "Settings",
+    "group": "Settings",
+    "order": 90,
+    "singleton": true,
+    "seo": false,
+    "fields": [
+        {
+            "name": "title",
+            "type": "text",
+            "label": "Site name",
+            "required": true,
+            "help": "Shown in the header of every page, and to search engines as the name of the site."
+        },
+        {
+            "name": "short_name",
+            "type": "text",
+            "label": "Short name",
+            "help": "The ending of every browser tab title (\"blog // short name\") and the name in the footer. Leave empty to use the site name."
+        },
+        {
+            "name": "author",
+            "type": "text",
+            "label": "Author",
+            "help": "Your name, as it should appear in feeds and to search engines."
+        },
+        {
+            "name": "alternate_name",
+            "type": "text",
+            "label": "Also known as",
+            "help": "A handle or pen name, if people know you by one."
+        },
+        {
+            "name": "locale",
+            "type": "languages",
+            "single": true,
+            "label": "Site language",
+            "default": "en",
+            "help": "The default language for the site and original posts."
+        },
+        {
+            "name": "languages",
+            "type": "languages",
+            "multiple": true,
+            "label": "Blog post translations",
+            "help": "Translations are optional for each post. Your site’s navigation and footer stay in the site language."
+        },
+        {
+            "name": "theme",
+            "type": "select",
+            "choices": "themes",
+            "label": "Theme",
+            "help": "How the whole site looks. Themes are folders under themes/, in the program or in your site folder.",
+            "required": true,
+            "default": "default"
+        },
+        {
+            "name": "scheme",
+            "type": "select",
+            "choices": "schemes",
+            "label": "Colour scheme",
+            "empty": "The theme's first",
+            "help": "The colours, for themes that offer more than one. Lagom is quiet paper and ink in a sans-serif; Gruvbox is warm retro cream and charcoal with a serif."
+        },
+        {
+            "name": "mode",
+            "type": "select",
+            "label": "Light or dark",
+            "empty": "Follow the visitor (with a switch)",
+            "options": [
+                {
+                    "value": "light",
+                    "label": "Always light"
+                },
+                {
+                    "value": "dark",
+                    "label": "Always dark"
+                }
+            ],
+            "help": "By default each visitor gets light or dark from their own device, and a switch in the header to change it. Fix it here to show every visitor the same, without the switch."
+        },
+        {
+            "name": "logo",
+            "type": "asset",
+            "label": "Header logo",
+            "accept": [
+                "image/png",
+                "image/webp"
+            ],
+            "help": "An optional small logo before the site name in the header. Used as a stencil: only its shape matters, the theme supplies the colour, so it has to be a PNG or WebP with a transparent background."
+        },
+        {
+            "name": "favicon",
+            "type": "asset",
+            "label": "Favicon",
+            "accept": [
+                "image/png",
+                "image/webp"
+            ],
+            "help": "The small icon in the browser tab, in bookmarks and on a phone's home screen. Upload a square PNG or WebP of 512 pixels or more. With nothing uploaded, the icon is the first letter of the short name on a tile in the theme's colours."
+        },
+        {
+            "name": "nav",
+            "type": "rows",
+            "label": "Navigation",
+            "help": "The links in the header, in this order.",
+            "columns": [
+                {
+                    "name": "label",
+                    "label": "Label"
+                },
+                {
+                    "name": "url",
+                    "label": "Address"
+                }
+            ]
+        },
+        {
+            "name": "blog_description",
+            "type": "text",
+            "label": "Blog description",
+            "help": "What the blog is about, for search results and link previews of the blog page."
+        },
+        {
+            "name": "feed_title",
+            "type": "text",
+            "label": "Feed title",
+            "help": "The name of your RSS and Atom feeds, as feed readers show it. Leave empty to use the site name."
+        },
+        {
+            "name": "feed_description",
+            "type": "text",
+            "label": "Feed description"
+        },
+        {
+            "name": "feed_email",
+            "type": "text",
+            "label": "Feed email",
+            "quiet": true,
+            "help": "RSS asks for an author address. It is public in the feed, so use one you do not mind being seen."
+        },
+        {
+            "name": "tag_colours",
+            "type": "rows",
+            "label": "Tag colours",
+            "help": "The colour of the dot next to a tag. A tag that is not listed here gets a colour picked for it, and keeps it.",
+            "columns": [
+                {
+                    "name": "tag",
+                    "label": "Tag"
+                },
+                {
+                    "name": "hue",
+                    "label": "Colour",
+                    "options": [
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "purple",
+                        "aqua"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "geo_region",
+            "type": "text",
+            "label": "Country code",
+            "quiet": true,
+            "help": "Two letters, such as PT or SE. Tells search engines where you are based. Optional."
+        },
+        {
+            "name": "geo_placename",
+            "type": "text",
+            "label": "Town or city",
+            "quiet": true
+        }
+    ],
+    "body": {
+        "enabled": false
+    },
+    "access": {
+        "read": "public",
+        "update": "admin"
+    }
+}

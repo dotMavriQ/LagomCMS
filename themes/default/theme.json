@@ -1,0 +1,5 @@
+{
+    "label": "Lagom",
+    "schemes": ["lagom", "gruvbox"],
+    "css": ["fonts.css", "global.css", "pages.css", "social.css"]
+}

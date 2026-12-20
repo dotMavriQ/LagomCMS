@@ -4,8 +4,8 @@
   "type": "module",
   "description": "The editor's JavaScript. Bundled into ../public/admin/app.js.",
   "scripts": {
-    "build": "rm -rf ../public/admin/build && esbuild src/app.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=../public/admin/build --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
-    "watch": "rm -rf ../public/admin/build && esbuild src/app.js --bundle --splitting --format=esm --sourcemap --target=es2022 --outdir=../public/admin/build --entry-names=[name] --chunk-names=chunks/[name]-[hash] --watch"
+    "build": "rm -rf public/build && esbuild src/app.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=public/build --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
+    "watch": "rm -rf public/build && esbuild src/app.js --bundle --splitting --format=esm --sourcemap --target=es2022 --outdir=public/build --entry-names=[name] --chunk-names=chunks/[name]-[hash] --watch"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.18.0",

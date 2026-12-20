@@ -1,0 +1,19 @@
+{% import "parts.html" as parts %}
+<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs">{{ parts.crumbs_parent(definition, tabs) }}<a href="/admin/{{ definition.name }}">{{ definition.label|tr }}</a><span aria-hidden="true">/</span><a href="/admin/{{ definition.name }}/{{ slug }}">{{ slug }}</a><span aria-hidden="true">/</span><span>{{ language.native }}</span></nav>
+</header>
+{{ parts.tab_row(tabs, definition) }}
+{% include "langtabs.html" %}
+<div class="empty translate-start">
+    <p class="translate-start__flag" aria-hidden="true">{{ language.flag }}</p>
+    <h1>“{{ original_title }}” · {{ language.native }}</h1>
+    <p>{{ 'Start from a copy of the original or from an empty page.'|tr }}</p>
+    <p>{{ 'It starts as a draft, so nothing shows on the site until you publish it. The date, tags and cover stay shared with the original.'|tr }}</p>
+    <form method="post" action="/admin/{{ definition.name }}/{{ slug }}/translate" class="translate-start__actions">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="lang" value="{{ language.code }}">
+        <button class="button button--primary" type="submit" name="start" value="copy" autofocus>{{ "Start from the original"|tr }}</button>
+        <button class="button" type="submit" name="start" value="blank">{{ "Start empty"|tr }}</button>
+    </form>
+</div>

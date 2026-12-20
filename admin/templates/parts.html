@@ -1,0 +1,2 @@
+{% macro crumbs_parent(definition, tabs) %}{% if definition.parent %}<a href="/admin/{{ definition.parent }}">{{ tabs[0].label|tr }}</a><span aria-hidden="true">/</span>{% endif %}{% endmacro %}
+{% macro tab_row(tabs, definition) %}{% if tabs|length > 1 %}<nav class="tabs" aria-label="{{ "Sections"|tr }}">{% for t in tabs %}<a class="tabs__tab" href="/admin/{{ t.name }}"{% if t.name == definition.name %} aria-current="page"{% endif %}>{{ (t.tab if not t.parent else t.label)|tr }}</a>{% endfor %}</nav>{% endif %}{% endmacro %}

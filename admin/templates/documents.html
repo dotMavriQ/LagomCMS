@@ -1,0 +1,25 @@
+{% import "parts.html" as parts %}<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs">{{ parts.crumbs_parent(definition, tabs) }}<span>{{ definition.label|tr }}</span></nav>
+    <span class="bar__spacer"></span>
+    {% if definition.name in ['posts', 'projects'] %}<a class="button button--quiet" href="/admin/site?copy={{ definition.name }}">{{ "Edit page copy"|tr }}</a>{% endif %}
+    {% if can_create %}<a class="button button--primary" href="/admin/{{ definition.name }}/new">{{ icon('plus') }} {{ 'New'|tr }}</a>{% endif %}
+</header>
+{{ parts.tab_row(tabs, definition) }}
+<div class="listing">
+    <h1 class="listing__title">{{ definition.label|tr }} <small>{{ documents|length }}</small></h1>
+    {% if not documents %}<p class="empty">{{ "Nothing here yet."|tr }}</p>{% else %}
+    <input class="listing__filter" type="search" placeholder="{{ "Filter by title, tag or status…"|tr }}" autocomplete="off" aria-label="Filter {{ definition.label|tr }}" data-filter autofocus>
+    <p class="listing__none" data-filter-none hidden>{{ "Nothing matches."|tr }}</p>
+    <table class="table" data-filter-table>
+        <thead><tr><th>{{ "Title"|tr }}</th>{% for c in columns %}<th>{{ c.label|tr }}</th>{% endfor %}{% if has_date %}<th>{{ "Published"|tr }}</th>{% endif %}<th>{{ "Edited"|tr }}</th></tr></thead>
+        <tbody>
+        {% for d in documents %}<tr>
+            <td class="table__title"><a href="/admin/{{ definition.name }}/{{ d.slug }}">{{ d.title }}</a>{% if d.parse_error %} <span class="pill pill--error" title="{{ d.parse_error }}">{{ "broken file"|tr }}</span>{% endif %}{% for l in d.langs %} <a class="langchip{% if l.outdated %} langchip--outdated{% endif %}{% if l.draft %} langchip--draft{% endif %}" href="/admin/{{ definition.name }}/{{ d.slug }}?lang={{ l.code }}" title="{{ l.name }}{{ ' (draft)' if l.draft }}{{ ' (out of date)' if l.outdated }}" lang="{{ l.code }}">{{ l.code }}</a>{% endfor %}</td>
+            {% for c in columns %}{% set v = d.data[c.name] %}<td>{% if c.name == 'status' and v %}<span class="pill" data-status="{{ v }}">{{ v|tr }}</span>{% elif v is sequence and v is not string %}{{ v|join(', ') }}{% elif v is not none %}{{ v }}{% endif %}</td>{% endfor %}
+            {% if has_date %}<td class="table__date">{{ (d.data.published_at or '')[:10] }}</td>{% endif %}
+            <td class="table__date">{{ d.edited }}</td>
+        </tr>{% endfor %}
+        </tbody>
+    </table>{% endif %}
+</div>

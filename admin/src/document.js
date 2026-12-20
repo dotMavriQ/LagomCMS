@@ -1,3 +1,4 @@
+import { tr } from './locale.js';
 /**
  * Everything on the editor page that is not the text editor itself: reading the
  * properties form, saving, publishing, deleting, and keeping the "Saved" label honest.
@@ -8,7 +9,7 @@
  * what to do, rather than quietly overwriting somebody's work.
  */
 
-import { ApiError, sendJson, setCsrfToken, upload } from './api.js';
+import { ApiError, getJson, sendJson, setCsrfToken, upload } from './api.js';
 import { autogrow } from './app.js';
 import { drawCard, editCard } from './cards.js';
 import { createEditor } from './editor.js';
@@ -22,9 +23,12 @@ const saveButton = document.querySelector('[data-save]');
 const publishButton = document.querySelector('[data-publish]');
 const wordCount = document.querySelector('[data-word-count]');
 
-const documentUrl = boot.singleton
+// A translation is saved through its original's address, with its language; a
+// revision through the same address, marked as the revision.
+const documentQuery = new URLSearchParams({ ...(boot.lang ? { lang: boot.lang } : {}), ...(boot.revision ? { revision: '1' } : {}) }).toString();
+const documentUrl = (boot.singleton
     ? `/api/v1/${boot.collection}/${boot.collection}`
-    : `/api/v1/${boot.collection}/${boot.slug}`;
+    : `/api/v1/${boot.collection}/${boot.slug}`) + (documentQuery ? `?${documentQuery}` : '');
 
 /** The hash of the file as we last saw it. Every save is based on this. */
 let hash = boot.hash;
@@ -59,6 +63,15 @@ for (const input of form.querySelectorAll('[data-kind="datetime"]')) {
 // ---- Lists (tags, bullet points) ----------------------------------------------------
 // One box per entry, and always one empty box at the end to type the next into.
 
+/** Each entry is named for screen readers after its field and position: "Tags 2", "Tags: Add…". */
+function nameRows(list) {
+    const label = list.closest('.prop')?.querySelector('.prop__label')?.firstChild?.textContent.trim() || '';
+    const boxes = [...list.querySelectorAll('textarea')];
+    boxes.forEach((box, i) => {
+        box.setAttribute('aria-label', i === boxes.length - 1 && box.value.trim() === '' ? `${label}: ${tr('Add…')}` : `${label} ${i + 1}`);
+    });
+}
+
 function keepSpareRow(list) {
     const boxes = [...list.querySelectorAll('textarea')];
     const last = boxes[boxes.length - 1];
@@ -75,9 +88,11 @@ function keepSpareRow(list) {
     for (const box of boxes.slice(0, -1)) {
         if (box.value.trim() === '' && box !== document.activeElement) box.closest('li').remove();
     }
+    nameRows(list);
 }
 
 for (const list of form.querySelectorAll('[data-kind="list"]')) {
+    nameRows(list);
     list.addEventListener('input', () => keepSpareRow(list));
     list.addEventListener('focusout', () => keepSpareRow(list));
     list.addEventListener('keydown', (event) => {
@@ -117,28 +132,110 @@ for (const asset of form.querySelectorAll('[data-kind="asset"]')) {
     const showNone = () => {
         if (asset.dataset.value !== '') return;
         preview.hidden = true;
-        fallback.textContent = 'none';
+        fallback.textContent = tr('none');
     };
     preview.addEventListener('error', showNone);
     preview.addEventListener('load', () => {
-        if (asset.dataset.value === '') fallback.textContent = 'default';
+        if (asset.dataset.value === '') fallback.textContent = tr('default');
     });
     // The picture may have failed before this script was even running, in which case the
     // error event has already come and gone. A finished image with no width is a failed one.
     if (preview.getAttribute('src') && preview.complete && preview.naturalWidth === 0) showNone();
 
-    uploadButton.addEventListener('click', () => picker.click());
-    clearButton.addEventListener('click', () => set(''));
-    picker.addEventListener('change', async () => {
-        if (!picker.files[0]) return;
+    const send = async (file) => {
+        if (!file) return;
         uploadButton.disabled = true;
+        asset.dataset.busy = '';
         try {
-            set((await upload(boot.mediaUrl, picker.files[0])).url);
+            set((await upload(boot.mediaUrl, file)).url);
+            library.hidden = true;
         } catch (error) {
             show('error', error.message);
         }
         uploadButton.disabled = false;
+        delete asset.dataset.busy;
         picker.value = '';
+    };
+    uploadButton.addEventListener('click', () => picker.click());
+    clearButton.addEventListener('click', () => set(''));
+    picker.addEventListener('change', () => send(picker.files[0]));
+
+    // Drop an image straight onto the field.
+    asset.addEventListener('dragover', (event) => {
+        if (![...event.dataTransfer.items].some((item) => item.kind === 'file')) return;
+        event.preventDefault();
+        asset.dataset.drop = '';
+    });
+    asset.addEventListener('dragleave', (event) => {
+        if (!asset.contains(event.relatedTarget)) delete asset.dataset.drop;
+    });
+    asset.addEventListener('drop', (event) => {
+        event.preventDefault();
+        delete asset.dataset.drop;
+        send([...event.dataTransfer.files].find((file) => file.type.startsWith('image/')));
+    });
+
+    // Or pick one of the images already uploaded to this document.
+    const chooseButton = document.createElement('button');
+    chooseButton.type = 'button';
+    chooseButton.className = 'button';
+    chooseButton.textContent = tr('Choose…');
+    chooseButton.setAttribute('aria-expanded', 'false');
+    const library = document.createElement('div');
+    library.className = 'asset__library';
+    library.hidden = true;
+    library.setAttribute('role', 'group');
+    library.setAttribute('aria-label', 'Images in this document');
+    uploadButton.after(chooseButton);
+    asset.append(library);
+    chooseButton.addEventListener('click', async () => {
+        if (!library.hidden) {
+            library.hidden = true;
+            chooseButton.setAttribute('aria-expanded', 'false');
+            return;
+        }
+        library.replaceChildren(Object.assign(document.createElement('p'), { className: 'asset__note', textContent: 'Loading…' }));
+        library.hidden = false;
+        chooseButton.setAttribute('aria-expanded', 'true');
+        let files = [];
+        try {
+            files = (await getJson(boot.mediaUrl)).filter((file) => file.width);
+        } catch (error) {
+            library.firstChild.textContent = error.message;
+            return;
+        }
+        if (!files.length) {
+            library.firstChild.textContent = tr('No images here yet. Upload one, or drop it on this field.');
+            return;
+        }
+        library.replaceChildren(...files.map((file) => {
+            const pick = document.createElement('button');
+            pick.type = 'button';
+            pick.className = 'asset__pick';
+            pick.title = file.name;
+            pick.setAttribute('aria-label', `Use ${file.name}`);
+            if (file.url === asset.dataset.value) pick.setAttribute('aria-current', 'true');
+            const img = document.createElement('img');
+            img.src = file.url;
+            img.alt = '';
+            img.loading = 'lazy';
+            pick.append(img);
+            pick.addEventListener('click', () => {
+                set(file.url);
+                library.hidden = true;
+                chooseButton.setAttribute('aria-expanded', 'false');
+                chooseButton.focus();
+            });
+            return pick;
+        }));
+        library.querySelector('button')?.focus();
+    });
+    library.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        library.hidden = true;
+        chooseButton.setAttribute('aria-expanded', 'false');
+        chooseButton.focus();
     });
 }
 
@@ -250,6 +347,7 @@ const editor = editorHost
         mediaUrl: boot.mediaUrl,
         onChange: () => changed(),
         onSave: () => save(),
+        onCommand: () => document.dispatchEvent(new CustomEvent('lagom:palette')),
     })
     : null;
 
@@ -262,6 +360,9 @@ function readFields() {
         switch (control.dataset.kind) {
             case 'list':
                 fields[name] = [...control.querySelectorAll('textarea')].map((box) => box.value.trim()).filter(Boolean);
+                break;
+            case 'languages':
+                fields[name] = [...control.querySelectorAll('input:checked')].map((box) => box.value);
                 break;
             case 'boolean':
                 fields[name] = control.checked;
@@ -294,6 +395,33 @@ function readDocument() {
     return { fields: readFields(), body: editor ? editor.getText() : '' };
 }
 
+// Existing posts keep their files. Only offer other languages as translation targets.
+const locale = form.querySelector('#field-locale');
+const targets = form.querySelectorAll('#field-languages input');
+function syncLanguages() {
+    for (const target of targets) {
+        target.disabled = target.value === locale.value;
+        target.closest('label').hidden = target.disabled;
+    }
+}
+if (locale) {
+    locale.addEventListener('change', syncLanguages);
+    syncLanguages();
+}
+
+const summary = form.querySelector('[data-settings-summary]');
+function updateSummary() {
+    if (!summary || !savedSnapshot) return;
+    const before = JSON.parse(savedSnapshot).fields;
+    const now = readFields();
+    const changes = [...form.querySelectorAll('.settings-group')].filter(section =>
+        [...section.querySelectorAll('[data-field]')].some(({ dataset: { field } }) =>
+            JSON.stringify(before[field]) !== JSON.stringify(now[field])));
+    summary.textContent = changes.length
+        ? tr('Save changes to') + ' ' + changes.map(section => section.querySelector('h2').textContent).join(', ')
+        : tr('One save applies all changes.');
+}
+
 const isDirty = () => JSON.stringify(readDocument()) !== savedSnapshot;
 const currentStatus = () => form.querySelector('[data-field="status"]')?.value;
 
@@ -307,7 +435,7 @@ function show(state, message) {
 function drawPublishButton(savedStatus) {
     if (!publishButton) return;
     publishButton.hidden = false;
-    publishButton.textContent = savedStatus === 'published' ? 'Unpublish' : 'Publish';
+    publishButton.textContent = savedStatus === 'published' ? tr('Unpublish') : tr('Publish');
     publishButton.dataset.action = savedStatus === 'published' ? 'unpublish' : 'publish';
 }
 
@@ -315,27 +443,30 @@ function drawPublishButton(savedStatus) {
 let savedStatus = currentStatus();
 
 function changed() {
+    updateSummary();
+    document.dispatchEvent(new CustomEvent('lagom:changed'));
     if (wordCount && editor) {
         const words = editor.getText().split(/\s+/).filter(Boolean).length;
-        wordCount.textContent = `${words} words · ${Math.max(1, Math.round(words / 220))} min read`;
+        wordCount.textContent = `${words} ${tr("words")} · ${Math.max(1, Math.round(words / 220))} ${tr("min read")}`;
     }
     if (!isDirty()) {
-        show('saved', 'Saved');
+        show('saved', tr('Saved'));
         return;
     }
-    show('dirty', 'Unsaved changes');
+    show('dirty', tr('Unsaved changes'));
 
     // Drafts save themselves a moment after you stop typing. Nothing else does.
     // A published post, and any page without a draft state at all (Home, About,
     // Contact, Settings), is live: every save there goes straight to the site, so
     // that stays a deliberate Ctrl+S.
     clearTimeout(autosaveTimer);
-    if (savedStatus === 'draft' && currentStatus() === 'draft') {
+    // A revision is never live, so it saves itself too.
+    if (boot.revision || (savedStatus === 'draft' && currentStatus() === 'draft')) {
         autosaveTimer = setTimeout(() => save({ quiet: true }), 2000);
     }
 }
 
-async function save({ quiet = false, baseHash = hash } = {}) {
+async function save({ quiet = false, baseHash = hash, sync = false } = {}) {
     if (saving) return;
     clearTimeout(autosaveTimer);
 
@@ -345,16 +476,27 @@ async function save({ quiet = false, baseHash = hash } = {}) {
 
     const sent = readDocument();
     saving = true;
-    show('saving', 'Saving…');
+    show('saving', tr('Saving…'));
 
     try {
-        const saved = await sendJson('PUT', documentUrl, { base_hash: baseHash, ...sent });
+        const saved = await sendJson('PUT', documentUrl, { base_hash: baseHash, ...sent, ...(sync ? { sync: true } : {}) });
+        // A translation brought up to date: the notice and the tab's dot go.
+        if (boot.lang && saved.outdated === false) {
+            document.querySelector('[data-outdated]')?.remove();
+            document.querySelector('.langtabs__tab[aria-current] .langtabs__dot')?.remove();
+            const sync = document.querySelector('[data-sync]');
+            if (sync) sync.hidden = true;
+        }
+        // "View on the site" only makes sense for a translation that is out.
+        const viewTranslation = document.querySelector('[data-view-translation]');
+        if (viewTranslation) viewTranslation.hidden = saved.status !== 'published';
         hash = saved.hash;
         savedStatus = saved.status;
         savedSnapshot = JSON.stringify(sent);
+        updateSummary();
         drawPublishButton(savedStatus);
         // The sidebar's "Publishing…" line listens for this (see app.js).
-        document.dispatchEvent(new CustomEvent('lagom:saved'));
+        document.dispatchEvent(new CustomEvent('lagom:saved', { detail: { ...saved, quiet } }));
         // You may well have typed more while the request was in the air.
         saving = false;
         changed();
@@ -363,7 +505,7 @@ async function save({ quiet = false, baseHash = hash } = {}) {
         if (error instanceof ApiError && error.status === 409) {
             resolveConflict(error.data.current_hash);
         } else if (error instanceof ApiError && error.status === 401) {
-            show('error', 'Signed out. Sign in again in another tab, then save.');
+            show('error', tr('Signed out. Sign in again in another tab, then save.'));
         } else {
             show('error', error.message);
             if (!quiet && error.data?.fields) {
@@ -379,7 +521,7 @@ async function save({ quiet = false, baseHash = hash } = {}) {
  * be an edit in Obsidian. There is no merge here; you pick a side.
  */
 function resolveConflict(currentHash) {
-    show('error', 'Changed elsewhere');
+    show('error', tr('Changed elsewhere'));
     const keepMine = confirm(
         'This document was changed somewhere else after you opened it.\n\n'
         + 'OK: keep what is on this page and overwrite the other change.\n'
@@ -391,6 +533,71 @@ function resolveConflict(currentHash) {
 }
 
 saveButton.addEventListener('click', () => save());
+// ---- a translation's own actions (top bar, right) -------------------------------------
+// "Mark as up to date": saves it, and records that it matches the original as it is now.
+function markUpToDate() {
+    save({ sync: true });
+}
+// "Copy the original": the original's text and text fields replace this translation's,
+// as an unsaved change, to translate again from the top.
+function copyOriginal() {
+    if (!boot.original) return;
+    if (!confirm(`Replace the ${boot.langName} text with the original's?\n\nNothing is saved until you save, so you can still close the page to keep what was there.`)) return;
+    for (const [name, value] of Object.entries(boot.original.fields)) {
+        const box = form.querySelector(`[data-field="${name}"]`);
+        if (!box) continue;
+        if (box.dataset.kind === 'list') {
+            const boxes = box.querySelectorAll('textarea');
+            (Array.isArray(value) ? value : [value]).forEach((text, i) => { if (boxes[i]) boxes[i].value = text; });
+        } else {
+            box.value = Array.isArray(value) ? value.join('\n') : value;
+        }
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    editor?.setText(boot.original.body);
+    changed();
+}
+document.querySelector('[data-sync]')?.addEventListener('click', markUpToDate);
+document.querySelector('[data-copy-original]')?.addEventListener('click', copyOriginal);
+if (boot.lang && !boot.revision) {
+    const commands = window.lagomCommands ?? (window.lagomCommands = []);
+    commands.push(
+        { label: `Mark the ${boot.langName} translation as up to date`, hint: 'translation', run: markUpToDate, when: () => !document.querySelector('[data-sync]')?.hidden },
+        { label: `Copy the original into ${boot.langName}`, hint: 'translation', run: copyOriginal },
+        { label: `Delete the ${boot.langName} translation`, hint: 'translation', run: () => document.querySelector('[data-delete]')?.click() },
+        { label: tr('Open the original'), hint: 'translation', run: () => { location.href = boot.originalUrl; } },
+    );
+}
+
+// ---- revisions ----------------------------------------------------------------------
+// The revise button copies what is open (the original or a translation) and opens the
+// copy beside it. Applying saves the copy first, then puts it in the published file's
+// place; the version it replaces goes to the trash.
+const reviseForm = document.querySelector('[data-revise]');
+const applyForm = document.querySelector('[data-revision-apply]');
+const discardForm = document.querySelector('[data-revision-discard]');
+let leaving = false;
+applyForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (isDirty()) await save();
+    if (isDirty()) return; // the save failed; its message is showing
+    leaving = true;
+    applyForm.submit();
+});
+discardForm?.addEventListener('submit', (event) => {
+    if (!confirm('Throw this revision away? The published version stays as it is.\n\nThe revision goes to the trash, so it can still be recovered.')) {
+        event.preventDefault();
+        return;
+    }
+    leaving = true;
+});
+{
+    const commands = window.lagomCommands ?? (window.lagomCommands = []);
+    if (reviseForm) commands.push({ label: boot.hasRevision ? 'Continue the revision' : 'Revise: write a new version beside this one', hint: 'revision', run: () => (reviseForm.requestSubmit?.() ?? reviseForm.click()) });
+    if (applyForm) commands.push({ label: tr('Apply the revision'), hint: 'revision', run: () => applyForm.requestSubmit() });
+    if (discardForm) commands.push({ label: tr('Discard the revision'), hint: 'revision', run: () => discardForm.requestSubmit() });
+    if (boot.revision) commands.push({ label: tr('Back to the published version'), hint: 'revision', run: () => { location.href = boot.liveUrl; } });
+}
 
 publishButton?.addEventListener('click', () => {
     const status = form.querySelector('[data-field="status"]');
@@ -408,11 +615,14 @@ publishButton?.addEventListener('click', () => {
 });
 
 document.querySelector('[data-delete]')?.addEventListener('click', async () => {
-    if (!confirm('Move this document to the trash?\n\nIt is kept in var/trash/ on the server, so it can be brought back by hand.')) return;
+    const question = boot.lang
+        ? `Delete the ${boot.langName} translation?\n\nThe original stays as it is. The file is kept in var/trash/ on the server, so it can be brought back by hand.`
+        : 'Move this document to the trash?\n\nIt is kept in var/trash/ on the server, so it can be brought back by hand.';
+    if (!confirm(question)) return;
     try {
         await sendJson('DELETE', documentUrl, {});
         savedSnapshot = JSON.stringify(readDocument());
-        location.href = `/admin/${boot.collection}`;
+        location.href = boot.lang ? boot.originalUrl : `/admin/${boot.collection}`;
     } catch (error) {
         show('error', error.message);
     }
@@ -433,9 +643,11 @@ document.addEventListener('keydown', (event) => {
 
 // Closing the tab with unsaved work gets the browser's "are you sure?".
 window.addEventListener('beforeunload', (event) => {
-    if (isDirty()) event.preventDefault();
+    if (isDirty() && !leaving) event.preventDefault();
 });
 
 savedSnapshot = JSON.stringify(readDocument());
 drawPublishButton(savedStatus);
 changed();
+
+import('./workspace.js').then(({ init }) => init({ editor, save, readDocument, boot, isDirty, currentHash: () => hash }));

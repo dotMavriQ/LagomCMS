@@ -1,0 +1,2621 @@
+/*
+ * The admin's stylesheet. One file, no build step.
+ *
+ * Colours and fonts are the public site's own (Gruvbox Material, Source Serif 4,
+ * JetBrains Mono), so writing a post looks like reading it. The interface chrome
+ * is set in the mono face and kept small and quiet; the text you write is set in
+ * the serif at reading size.
+ *
+ * Sections, in order:
+ *   1. tokens and fonts        5. the note (title, properties)
+ *   2. base elements           6. the text editor and live preview
+ *   3. layout: sidebar, pane   7. blocks and their dialog
+ *   4. bar, buttons, tables    8. sign-in page, small screens
+ */
+
+/* ---------- 1. tokens and fonts ---------- */
+
+@font-face {
+    font-family: 'Source Serif 4 Variable';
+    font-style: normal;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url('/admin/fonts/source-serif-4-latin-opsz-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+    font-family: 'Source Serif 4 Variable';
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url('/admin/fonts/source-serif-4-latin-opsz-italic.woff2') format('woff2-variations');
+}
+
+@font-face {
+    font-family: 'JetBrains Mono Variable';
+    font-style: normal;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url('/admin/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+    color-scheme: light dark;
+
+    /* The same values as the site's global.css. Keep the two in step. */
+    --bg: light-dark(#fbf1c7, #282828);
+    --fg: light-dark(#654735, #d4be98);
+    --red: light-dark(#bb4545, #ea6962);
+    --green: light-dark(#677329, #a9b665);
+    --yellow: light-dark(#9f5d00, #d8a657);
+    --blue: light-dark(#45707a, #7daea3);
+    --purple: light-dark(#925c7e, #d3869b);
+    --aqua: light-dark(#49765a, #89b482);
+    --grey: light-dark(#a89984, #7c6f64);
+    --comment: light-dark(#796b57, #9a8d81);
+
+    --muted: color-mix(in oklab, var(--fg), var(--bg) 14%);
+    --surface: light-dark(color-mix(in oklab, var(--bg), white 18%), color-mix(in oklab, var(--bg), black 18%));
+    --border: color-mix(in oklab, var(--bg), var(--fg) 18%);
+    --border-strong: color-mix(in oklab, var(--bg), var(--fg) 66%);
+
+    /* Admin only: the sidebar sits a step back from the page, hover a step forward. */
+    --sunken: light-dark(color-mix(in oklab, var(--bg), black 5%), color-mix(in oklab, var(--bg), black 22%));
+    --hover: color-mix(in oklab, var(--bg), var(--fg) 9%);
+    --accent: var(--yellow);
+
+    --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    --measure: 44rem;
+    --sidebar: 17.5rem;
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+/* ---------- 2. base elements ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+/* Only the pane scrolls. If the page itself could, a long note would drag the bar off screen. */
+body:not(.door) {
+    overflow: hidden;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.icon {
+    flex: none;
+    vertical-align: -3px;
+}
+
+code {
+    font-family: var(--font-mono);
+    background: var(--hover);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+}
+
+/* ---------- 3. layout: sidebar and pane ---------- */
+
+.app {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    height: 100%;
+}
+
+/* "Focus mode": the sidebar is folded away and the note has the whole window. */
+.app--focus {
+    grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.app--focus .sidebar {
+    visibility: hidden;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--sunken);
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.sidebar__top,
+.sidebar__bottom {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.625rem;
+}
+
+.sidebar__bottom {
+    border-top: 1px solid var(--border);
+    color: var(--comment);
+}
+
+/* "Site is up to date" / "Publishing…": one line above the account row. */
+.publish {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border-top: 1px solid var(--border);
+    color: var(--comment);
+    font-size: 0.8125rem;
+}
+
+.publish__dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--comment);
+}
+
+.publish[data-state='published'] .publish__dot { background: var(--green); }
+.publish[data-state='failed'] .publish__dot { background: var(--red); }
+.publish[data-state='building'] .publish__dot {
+    background: var(--yellow);
+    animation: publish-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes publish-pulse {
+    to { opacity: 0.3; }
+}
+
+.publish__text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.publish__again {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link, inherit);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sidebar__user {
+    flex: 1;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebar__user:hover,
+.sidebar__user[aria-current] {
+    color: var(--fg);
+}
+
+.brand {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding: 0.4rem 0.375rem;
+    border-radius: 4px;
+}
+
+/*
+ * The LagomCMS wordmark. The image file is black on transparent and is only used
+ * as a stencil (a CSS mask): what you actually see is the text colour showing
+ * through it. That is how one file is right in both the light and the dark theme,
+ * and why it can never drift from the palette.
+ */
+.brand__mark {
+    display: block;
+    height: 1rem;
+    aspect-ratio: 1200 / 254;
+    background: var(--fg);
+    mask: url('/admin/lagomcms.webp') center / contain no-repeat;
+}
+
+.brand:hover,
+.brand[aria-current='page'] {
+    background: var(--hover);
+}
+
+.tree {
+    /*
+     * "relative" matters here and on .pane. Both hold visually hidden labels that
+     * are absolutely positioned; without a positioned ancestor those escape the
+     * scroll box and make the whole page scrollable by the length of the list.
+     */
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 0.5rem 1rem;
+    scrollbar-width: thin;
+}
+
+/* Groups are set apart by a thin rule, not by headings. With this few lines, labels would be noise. */
+.tree__section + .tree__section {
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Settings: pinned to the bottom, above the account row. */
+.tree--settings {
+    flex: none;
+    padding-bottom: 0.5rem;
+    overflow: visible;
+}
+
+.tree__row {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+.tree__item {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tree__name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tree__count {
+    color: var(--comment);
+    font-size: 0.6875rem;
+    font-weight: 400;
+}
+
+.tree__add {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 4px;
+    color: var(--comment);
+    opacity: 0;
+}
+
+.tree__row:hover .tree__add,
+.tree__add:focus-visible {
+    opacity: 1;
+}
+
+.tree__item:hover,
+.tree__add:hover {
+    background: var(--hover);
+}
+
+.tree__item[aria-current='page'] {
+    background: var(--hover);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+/* ---------- 4. bar, buttons, notices, tables ---------- */
+
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    background: color-mix(in oklab, var(--bg), transparent 8%);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+}
+
+.bar__spacer {
+    flex: 1;
+}
+
+/* Tabs: the sections of a screen that is made of several collections (the CV). */
+.tabs {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.tabs__tab {
+    padding: 0.5rem 0.75rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--comment);
+    text-decoration: none;
+}
+
+.tabs__tab:hover {
+    color: var(--fg);
+}
+
+.tabs__tab[aria-current='page'] {
+    border-bottom-color: var(--accent);
+    color: var(--fg);
+    font-weight: 600;
+}
+
+.crumbs {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 0;
+    color: var(--comment);
+    white-space: nowrap;
+}
+
+.crumbs a {
+    text-decoration: none;
+}
+
+.crumbs a:hover {
+    color: var(--fg);
+}
+
+.crumbs span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--fg);
+}
+
+.save-state {
+    color: var(--comment);
+    white-space: nowrap;
+}
+
+.save-state[data-state='dirty'] {
+    color: var(--yellow);
+}
+
+.save-state[data-state='error'] {
+    color: var(--red);
+    font-weight: 600;
+}
+
+.ghost {
+    display: inline-grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.ghost:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: var(--hover);
+}
+
+.button--primary {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.button--primary:hover {
+    background: color-mix(in oklab, var(--fg), var(--bg) 12%);
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.notice {
+    margin: 1rem auto 0;
+    width: min(100% - 2rem, var(--measure));
+    padding: 0.625rem 0.875rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 4px;
+}
+
+.notice--error {
+    border-left-color: var(--red);
+}
+
+/* Inside a form the notice lines up with the fields, not with the page. */
+.note .notice {
+    width: auto;
+    margin-inline: 0;
+}
+
+.pill {
+    display: inline-block;
+    padding: 0 0.5rem;
+    border: 1px solid currentcolor;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    color: var(--comment);
+}
+
+.pill[data-status='published'] {
+    color: var(--green);
+}
+
+.pill[data-status='draft'] {
+    color: var(--yellow);
+}
+
+.pill--error {
+    color: var(--red);
+}
+
+.listing,
+.empty {
+    width: min(100% - 3rem, 64rem);
+    margin: 2rem auto 4rem;
+}
+
+.listing__title,
+.empty h1 {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.listing__filter {
+    display: block;
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+}
+
+.listing__none {
+    padding: 1rem 0;
+    color: var(--comment);
+}
+
+.listing__title small {
+    color: var(--comment);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    padding: 0.375rem 0.75rem 0.375rem 0;
+    border-bottom: 1px solid var(--border-strong);
+    color: var(--comment);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.table td {
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    vertical-align: baseline;
+}
+
+.table__title a {
+    color: var(--fg);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    text-decoration: none;
+}
+
+.table__title a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+.table__date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:hover {
+    background: var(--hover);
+}
+
+/* The start page: number tiles, a year of publishing, short lists. */
+.start {
+    width: min(100% - 3rem, 64rem);
+    margin: 2rem auto 4rem;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+}
+
+.tile,
+.panel {
+    padding: 1rem 1.125rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.tile {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+    text-decoration: none;
+}
+
+a.tile:hover {
+    border-color: var(--border-strong);
+}
+
+.tile__label,
+.panel__title {
+    margin: 0;
+    color: var(--comment);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tile__value {
+    font-family: var(--font-serif);
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.tile__note {
+    color: var(--comment);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.panel {
+    margin-top: 0.75rem;
+}
+
+.panel__title small {
+    margin-left: 0.5rem;
+    font-size: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* The bar chart. One series, so one colour and no legend; the heading says what it is. */
+.months {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2px;
+    height: 9rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.months__month {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 4px;
+    outline-offset: 2px;
+}
+
+.months__bar {
+    width: min(100%, 2.5rem);
+    background: var(--blue);
+    border-radius: 4px 4px 0 0;
+}
+
+/* A month with nothing still gets a mark on the baseline, so the gap reads as "zero" and not "missing". */
+.months__bar--none {
+    height: 2px !important;
+    background: var(--border-strong);
+    border-radius: 0;
+}
+
+.months__name {
+    color: var(--comment);
+    font-size: 0.6875rem;
+}
+
+.months__month:hover .months__bar,
+.months__month:focus-visible .months__bar {
+    background: color-mix(in oklab, var(--blue), var(--fg) 35%);
+}
+
+/* The hover label. Shown for the mouse and for the keyboard alike. */
+.months__month:hover::after,
+.months__month:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 2;
+    translate: -50% 0;
+    padding: 0.2rem 0.5rem;
+    background: var(--fg);
+    border-radius: 4px;
+    color: var(--bg);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.start__columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 0.75rem;
+    align-items: start;
+}
+
+.shortlist {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shortlist li {
+    display: grid;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--border);
+}
+
+.shortlist li:first-child {
+    border-top: 0;
+}
+
+.shortlist a {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shortlist a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+.shortlist small {
+    color: var(--comment);
+}
+
+/* ---------- 5. the note: title and properties ---------- */
+
+.note {
+    flex: 1;
+    width: min(100% - 3rem, var(--measure));
+    margin: 2.5rem auto 0;
+}
+
+.stack > * + * {
+    margin-top: 1rem;
+}
+
+/* The title is a text box dressed as a heading. No border, no background: you just type on the page. */
+.note__title {
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: 0;
+    resize: none;
+    overflow: hidden;
+    font-family: var(--font-serif);
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.note__title::placeholder,
+.prop__value ::placeholder {
+    color: var(--grey);
+}
+
+.props {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.props + .props {
+    margin-top: 0;
+}
+
+.props:last-of-type {
+    border-bottom: 1px solid var(--border);
+}
+
+.props > summary {
+    padding: 0.375rem 0;
+    color: var(--comment);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+}
+
+.props[open] {
+    padding-bottom: 0.5rem;
+}
+
+.prop {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    align-items: start;
+    border-radius: 4px;
+}
+
+.prop:hover,
+.prop:focus-within {
+    background: var(--hover);
+}
+
+.prop__label {
+    padding: 0.3rem 0.5rem;
+    color: var(--comment);
+    /* Long labels wrap. A label cut off with "…" is a question nobody can answer. */
+    overflow-wrap: anywhere;
+}
+
+.prop__label abbr {
+    color: var(--red);
+    text-decoration: none;
+}
+
+/*
+ * Fields a collection marks as 'quiet' are tucked away while they are empty, so a
+ * post's properties are the five you use and not the twelve that exist.
+ */
+.props:not(.props--all) .prop--quiet {
+    display: none;
+}
+
+.props__more {
+    margin: 0.125rem 0 0 0.5rem;
+    padding: 0.2rem 0;
+    background: none;
+    border: 0;
+    color: var(--comment);
+    cursor: pointer;
+}
+
+.props__more:hover {
+    color: var(--fg);
+}
+
+/* Property values are borderless until you are in them, as in Obsidian. */
+.prop__value textarea,
+.prop__value input:not([type='checkbox']),
+.prop__value select {
+    display: block;
+    width: 100%;
+    padding: 0.3rem 0.5rem;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    outline: 0;
+    resize: none;
+    overflow: hidden;
+}
+
+.prop__value select {
+    appearance: none;
+    cursor: pointer;
+}
+
+.prop__value option {
+    background: var(--bg);
+}
+
+.prop__value textarea:focus,
+.prop__value input:not([type='checkbox']):focus,
+.prop__value select:focus {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.prop__value input[type='checkbox'] {
+    margin: 0.5rem;
+    accent-color: var(--accent);
+}
+
+/* A small table of rows (link buttons). It needs the room, so it sits under its label instead of beside it. */
+.prop--wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.rowset {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0 0.5rem;
+}
+
+/* A row lays itself out: text boxes share the width, ticks and buttons take what they need. */
+.rowset__row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.rowset__row input[type='text'] {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+/* An address needs more room than the label next to it. */
+.rowset__row input[data-column='url'] {
+    flex-grow: 4;
+}
+
+.rowset__row select {
+    flex: none;
+    width: 7.5rem;
+}
+
+.rowset__row .block__button {
+    flex: none;
+    margin-left: -0.5rem;
+}
+
+.rowset__row select {
+    appearance: auto;
+}
+
+.rowset__check {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--comment);
+    white-space: nowrap;
+}
+
+.rowset__check input[type='checkbox'] {
+    margin: 0;
+}
+
+/*
+ * Cards: the same rows, drawn as cards. Two side by side where there is room, as on the page.
+ */
+.rowset--cards {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.75rem;
+    padding: 0.25rem 0.5rem 0.5rem;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.card:focus-within {
+    border-color: var(--border-strong);
+}
+
+.card--dragging {
+    opacity: 0.45;
+}
+
+.card__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    margin: 0 -0.375rem;
+    color: var(--comment);
+}
+
+.card__grip {
+    flex: 1;
+    padding: 0 0.375rem;
+    cursor: grab;
+    letter-spacing: 0.1em;
+    user-select: none;
+}
+
+.card__grip:active {
+    cursor: grabbing;
+}
+
+.card .block__button {
+    margin-left: 0;
+}
+
+/* The preview: the card as a visitor will see it. */
+.card__view {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    padding: 0.25rem 0.25rem 0;
+}
+
+.card__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.card__text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+/* The button, with the same edge and corners as the site's own. Filled when highlighted,
+   in the Contact page's accent (red). */
+.card__button {
+    margin-top: 0.25rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--fg);
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+
+.card__button--primary {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--bg);
+}
+
+.card__does,
+.card__empty {
+    margin: 0;
+    color: var(--comment);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+/* Inside a card's dialog the generic "borderless until focused" property look is wrong:
+   these are a form, and should look like one. */
+.dialog__row textarea,
+.dialog__row input[type='text'],
+.dialog__row select {
+    display: block;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    outline: 0;
+    resize: vertical;
+    appearance: auto;
+    overflow: auto;
+}
+
+.dialog__row textarea:focus,
+.dialog__row input[type='text']:focus,
+.dialog__row select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.dialog__hint:empty {
+    display: none;
+}
+
+.dialog__hint a {
+    color: var(--blue);
+}
+
+.dialog__error {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--red);
+    background: var(--surface);
+    color: var(--red);
+}
+
+.card--add {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 8rem;
+    background: none;
+    border-style: dashed;
+    border-color: var(--border-strong);
+    color: var(--comment);
+    cursor: pointer;
+}
+
+.card--add:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+/* An image field: what is in use now, and the buttons to change it. */
+.asset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+}
+
+/*
+ * The preview sits on a mid-grey tile, in both themes. A logo is black on
+ * transparent; on the dark page it would otherwise be a black bird on black.
+ */
+.asset__preview {
+    max-width: 14rem;
+    max-height: 7rem;
+    padding: 0.25rem;
+    background: var(--grey);
+    border-radius: 4px;
+    object-fit: contain;
+}
+
+.asset__default {
+    color: var(--grey);
+}
+
+.prop__help {
+    display: block;
+    padding: 0 0.5rem 0.4rem;
+    color: var(--comment);
+    font-size: 0.6875rem;
+    line-height: 1.5;
+}
+
+.rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The ordinary form field, used on the sign-in and "new document" pages. */
+.field {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.field span {
+    color: var(--comment);
+}
+
+.field input {
+    padding: 0.5rem 0.625rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+}
+
+.field small {
+    color: var(--comment);
+}
+
+.statusbar {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1.25rem;
+    padding: 0.25rem 0.875rem;
+    background: color-mix(in oklab, var(--bg), transparent 8%);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid var(--border);
+    color: var(--comment);
+    font-size: 0.6875rem;
+}
+
+/* ---------- 6. the text editor and live preview ---------- */
+
+.editor {
+    margin: 1.5rem 0 6rem;
+}
+
+/* Shown only until the script swaps in the real editor (or if it never loads). */
+.editor__fallback {
+    width: 100%;
+    min-height: 60vh;
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: 0;
+    resize: vertical;
+    font-family: var(--font-mono);
+    line-height: 1.7;
+}
+
+.cm-editor {
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.7;
+    font-optical-sizing: auto;
+}
+
+/* CodeMirror assumes it is a code editor and sets its own monospace face. Not here. */
+.cm-editor .cm-scroller {
+    font-family: inherit;
+    line-height: inherit;
+}
+
+.cm-editor.cm-focused {
+    outline: 0;
+}
+
+.cm-editor .cm-content {
+    padding: 0 0 40vh;
+    caret-color: var(--accent);
+}
+
+.cm-editor .cm-line {
+    padding: 0;
+}
+
+.cm-editor .cm-cursor {
+    border-left: 2px solid var(--accent);
+}
+
+.cm-editor .cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionBackground {
+    background: color-mix(in oklab, var(--accent), transparent 72%) !important;
+}
+
+.cm-editor .cm-placeholder {
+    color: var(--grey);
+    font-style: italic;
+}
+
+.lp-bullet {
+    display: inline-block;
+    width: 1ch;
+    color: var(--comment);
+}
+
+/* Markdown punctuation that is visible because the cursor is on it. */
+.lp-syntax,
+.lp-listmark {
+    color: var(--grey);
+}
+
+.lp-heading {
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.cm-editor .lp-h1 {
+    padding-top: 0.6em;
+    font-size: 1.9em;
+}
+
+.cm-editor .lp-h2 {
+    padding-top: 0.9em;
+    font-size: 1.5em;
+}
+
+.cm-editor .lp-h3 {
+    padding-top: 0.8em;
+    font-size: 1.22em;
+}
+
+.cm-editor .lp-h4,
+.cm-editor .lp-h5,
+.cm-editor .lp-h6 {
+    padding-top: 0.6em;
+    font-size: 1.05em;
+}
+
+.lp-strong {
+    font-weight: 700;
+}
+
+.lp-em {
+    font-style: italic;
+}
+
+.lp-strike {
+    text-decoration: line-through;
+    color: var(--comment);
+}
+
+.lp-code {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    background: var(--hover);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+}
+
+.lp-link {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+/* ---- Footnotes -------------------------------------------------------------
+   A reference is a small raised number you can click; the notes are a numbered
+   list at the end of the text; a note is edited in a box by its reference. */
+
+.lp-fn {
+    display: inline-block;
+    min-width: 1.15em;
+    margin: 0 0.1em;
+    padding: 0 0.3em;
+    border-radius: 0.6em;
+    background: color-mix(in srgb, var(--purple) 16%, transparent);
+    color: var(--purple);
+    font-family: var(--font-mono);
+    font-size: 0.6875em;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: center;
+    vertical-align: 0.45em;
+    cursor: pointer;
+    user-select: none;
+}
+
+.lp-fn:hover {
+    background: color-mix(in srgb, var(--purple) 30%, transparent);
+}
+
+.lp-fn--missing {
+    background: color-mix(in srgb, var(--red) 16%, transparent);
+    color: var(--red);
+}
+
+.cm-editor .lp-fn-note {
+    padding-left: 2.25rem;
+    color: var(--muted);
+    font-size: 0.9em;
+}
+
+/* The first note of the list carries the rule and the heading above it. */
+.cm-editor .lp-fn-note--first {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+}
+
+.cm-editor .lp-fn-note--first::before {
+    content: 'Footnotes';
+    position: absolute;
+    top: 0.875rem;
+    left: 0;
+    color: var(--comment);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.lp-fn-number {
+    display: inline-block;
+    width: 2.25rem;
+    margin-left: -2.25rem;
+    color: var(--purple);
+    font-family: var(--font-mono);
+    font-size: 0.8125em;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.lp-fn-number:hover {
+    text-decoration: underline;
+}
+
+.lp-fn-number--unused {
+    color: var(--comment);
+    cursor: help;
+}
+
+.fn-box {
+    width: min(30rem, 80vw);
+    padding: 0.625rem 0.75rem 0.5rem;
+    font-family: var(--font-serif);
+}
+
+.fn-box__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.375rem;
+}
+
+.fn-box__title {
+    color: var(--purple);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fn-box__remove {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--comment);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.fn-box__remove:hover {
+    color: var(--red);
+}
+
+.fn-box__text {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.fn-box__text:focus {
+    border-color: var(--purple);
+    outline: none;
+}
+
+.fn-box__hint {
+    margin: 0.375rem 0 0;
+    color: var(--comment);
+    font-size: 0.6875rem;
+}
+
+.cm-editor .lp-quote {
+    padding-left: 1.1rem;
+    border-left: 3px solid var(--border-strong);
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* Callouts: "> [!note] Title". Each kind is a tint and an edge colour. */
+.cm-editor .lp-callout {
+    --tone: var(--blue);
+
+    background: color-mix(in oklab, var(--tone), transparent 90%);
+    border-left-color: var(--tone);
+    color: var(--fg);
+    font-style: normal;
+}
+
+.cm-editor .lp-callout--tip {
+    --tone: var(--green);
+}
+
+.cm-editor .lp-callout--warning {
+    --tone: var(--red);
+}
+
+.cm-editor .lp-callout--quote {
+    --tone: var(--grey);
+}
+
+.cm-editor .lp-callout-title {
+    padding-top: 0.35rem;
+    font-weight: 700;
+}
+
+.lp-callout-label {
+    margin-right: 0.5rem;
+    color: var(--tone);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 0.15em;
+}
+
+.cm-editor hr {
+    display: inline-block;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+    vertical-align: middle;
+}
+
+/* Code, HTML and tables are shown as source, in the mono face on a sunken band. */
+.cm-editor .lp-codeblock,
+.cm-editor .lp-html,
+.cm-editor .lp-table {
+    padding: 0 0.875rem;
+    background: var(--sunken);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+}
+
+.cm-editor .lp-html {
+    color: var(--comment);
+}
+
+.cm-editor .lp-codefence {
+    color: var(--grey);
+}
+
+.lp-image {
+    display: block;
+    max-width: 100%;
+    max-height: 24rem;
+    margin: 0.5rem 0;
+    border-radius: 4px;
+}
+
+/* The slash menu (CodeMirror's autocomplete, restyled). */
+.cm-editor .cm-tooltip {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+    overflow: hidden;
+}
+
+/* The doubled class names are there to out-rank CodeMirror's own built-in theme. */
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+    min-width: 19rem;
+    max-height: 19rem;
+    padding: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+}
+
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 0.3rem 0.625rem;
+    border-radius: 4px;
+    line-height: 1.5;
+}
+
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.cm-editor .cm-completionDetail {
+    color: var(--comment);
+    font-style: normal;
+}
+
+.cm-editor .cm-completionMatchedText {
+    text-decoration: none;
+    color: var(--accent);
+}
+
+/* The find bar (Ctrl+F). */
+.cm-editor .cm-panels {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+}
+
+.cm-editor .cm-textfield,
+.cm-editor .cm-button {
+    background: var(--bg);
+    background-image: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+}
+
+.cm-editor .cm-searchMatch {
+    background: color-mix(in oklab, var(--yellow), transparent 65%);
+}
+
+/* ---------- 7. blocks and their dialog ---------- */
+
+.block {
+    margin: 0.75rem 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    overflow: hidden;
+}
+
+.block--broken {
+    border-color: var(--red);
+}
+
+.block__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--comment);
+}
+
+.block__name {
+    flex: 1;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.block__button {
+    padding: 0.1rem 0.5rem;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.block__button:hover {
+    background: var(--hover);
+    border-color: var(--border);
+    color: var(--fg);
+}
+
+.block__preview {
+    padding: 0.75rem;
+}
+
+.block__preview figure {
+    margin: 0;
+}
+
+.block__preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 26rem;
+    margin: 0 auto;
+    border-radius: 3px;
+}
+
+.block__preview figcaption,
+.block__caption {
+    margin: 0.5rem 0 0;
+    color: var(--comment);
+    font-family: var(--font-serif);
+    font-size: 0.9375rem;
+    font-style: italic;
+    text-align: center;
+}
+
+.block__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.375rem;
+}
+
+.block__grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+.block__url {
+    margin: 0;
+    color: var(--blue);
+    overflow-wrap: anywhere;
+}
+
+.block__empty,
+.block__warning {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    color: var(--comment);
+}
+
+.block__warning {
+    color: var(--red);
+}
+
+.share-image {
+    margin: 0.75rem 0 0.5rem;
+}
+
+.share-image img {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+.share-image figcaption {
+    margin-top: 0.375rem;
+    color: var(--comment);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+}
+
+/* Raw HTML, drawn. It is the post's own markup, so it reads as prose, not as code. */
+.block__preview--html {
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--fg);
+}
+
+.block__preview--html > :first-child {
+    margin-top: 0;
+}
+
+.block__preview--html > :last-child {
+    margin-bottom: 0;
+}
+
+.block__preview--html a {
+    color: var(--blue);
+    cursor: default;
+}
+
+/* A Markdown table, drawn. Click a row to edit it. */
+.lp-table-drawn {
+    margin: 0.75rem 0;
+    overflow-x: auto;
+    cursor: text;
+}
+
+.lp-table-drawn table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375em;
+}
+
+.lp-table-drawn th,
+.lp-table-drawn td {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.lp-table-drawn th {
+    border-bottom-color: var(--border-strong);
+    font-weight: 700;
+}
+
+.lp-table-drawn tr:hover td {
+    background: var(--hover);
+}
+
+dialog {
+    padding: 0;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--fg);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 30%);
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+}
+
+.dialog {
+    width: min(100% - 2rem, 34rem);
+}
+
+.dialog__form {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.25rem;
+}
+
+.dialog__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+}
+
+.dialog__row {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.dialog__label,
+.dialog__hint {
+    color: var(--comment);
+}
+
+.dialog__row input[type='text'],
+.dialog__row select {
+    padding: 0.4rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+}
+
+.dialog__image {
+    max-width: 100%;
+    max-height: 14rem;
+    border-radius: 4px;
+}
+
+.dialog__library {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+}
+
+.dialog__library:empty {
+    display: none;
+}
+
+.dialog__library img,
+.dialog__imagerow img {
+    flex: none;
+    width: 3.25rem;
+    height: 3.25rem;
+    object-fit: cover;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.dialog__library img:hover {
+    outline: 2px solid var(--accent);
+}
+
+.dialog__images {
+    display: grid;
+    gap: 0.375rem;
+}
+
+.dialog__imagerow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dialog__imagerow input {
+    flex: 1;
+}
+
+.dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+/* The quick switcher (Ctrl+O). */
+.switcher {
+    width: min(100% - 2rem, 36rem);
+    margin-top: 12vh;
+}
+
+.switcher input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    outline: 0;
+    font-size: 0.9375rem;
+}
+
+.switcher__results {
+    max-height: 50vh;
+    margin: 0;
+    padding: 0.375rem;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.switcher__results a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0.625rem;
+    border-radius: 4px;
+    text-decoration: none;
+}
+
+.switcher__results a[aria-selected],
+.switcher__results a:hover {
+    background: var(--hover);
+}
+
+.switcher__results small {
+    color: var(--comment);
+    white-space: nowrap;
+}
+
+/* ---------- 8. sign-in page, small screens ---------- */
+
+.door {
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+}
+
+.door__card {
+    width: min(100%, 22rem);
+}
+
+.door__card .notice {
+    width: 100%;
+    margin: 0 0 1rem;
+}
+
+.door__title {
+    margin: 0 0 1.75rem;
+}
+
+.door__title .brand__mark {
+    height: 2rem;
+}
+
+/* On a phone the sidebar becomes a drawer over the note; "focus" is the default there. */
+@media (width < 48rem) {
+    .app {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: fixed;
+        inset: 0 20% 0 0;
+        z-index: 10;
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
+    }
+
+    .app--focus .sidebar {
+        display: none;
+    }
+
+    .note {
+        width: calc(100% - 2rem);
+        margin-top: 1.5rem;
+    }
+
+    .note__title {
+        font-size: 1.75rem;
+    }
+
+    .prop {
+        grid-template-columns: 7rem minmax(0, 1fr);
+    }
+
+    .crumbs a,
+    .crumbs span[aria-hidden] {
+        display: none;
+    }
+}
+
+/* ---------- 11. LagomCMS 3: the writing room ---------- */
+
+/* Side by side: the text, and the page as the site will show it. */
+.workspace {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex: 1 0 auto;
+}
+.workspace > .note {
+    flex: 0 1 auto;
+}
+.workspace--split > .note {
+    width: auto;
+    flex: 1 1 50%;
+    max-width: var(--measure);
+    margin-inline: 2rem;
+}
+.preview {
+    flex: 1 1 50%;
+    position: sticky;
+    top: 0;
+    height: calc(100dvh - 5rem);
+    margin: 1rem 1rem 0 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+}
+.preview[hidden] {
+    display: none;
+}
+.preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+@media (max-width: 1100px) {
+    .workspace--split {
+        flex-direction: column;
+    }
+    .preview {
+        height: 70dvh;
+        margin: 1rem;
+        position: static;
+    }
+}
+
+.ghost[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--hover);
+}
+
+/* The "+" beside an empty line. */
+.cm-editor .inserter {
+    position: absolute;
+    left: -2.25rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--comment);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, color 0.15s, transform 0.15s, border-color 0.15s;
+    z-index: 5;
+}
+.cm-editor .inserter:hover,
+.cm-editor .inserter:focus-visible {
+    opacity: 1;
+    color: var(--accent);
+    border-color: var(--accent);
+    transform: rotate(90deg);
+}
+@media (max-width: 700px) {
+    .cm-editor .inserter {
+        left: auto;
+        right: 0;
+    }
+}
+
+/* The toolbar over a selection. */
+.cm-editor .cm-tooltip.bubble {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--fg);
+    border: 0;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    translate: 0 -6px;
+    animation: pop 0.12s ease-out;
+}
+.cm-editor .bubble button {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.4rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--bg);
+    font: 600 0.875rem/1 var(--font-mono);
+    cursor: pointer;
+}
+.cm-editor .bubble button:hover,
+.cm-editor .bubble button:focus-visible {
+    background: color-mix(in oklab, var(--bg) 22%, transparent);
+    outline: none;
+}
+@keyframes pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.97); }
+}
+
+/* The / menu, grouped. */
+.cm-tooltip-autocomplete completion-section {
+    display: block;
+    padding: 0.5rem 0.75rem 0.2rem;
+    font: 600 0.6875rem/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--comment);
+    border: 0;
+}
+
+/* Focus mode: only the words. */
+.focus-mode .sidebar,
+.focus-mode .bar > :not([data-focus-toggle]):not([data-save-state]),
+.focus-mode .props,
+.focus-mode .tabs,
+.focus-mode .statusbar,
+.focus-mode .preview {
+    display: none !important;
+}
+.focus-mode .app {
+    grid-template-columns: minmax(0, 1fr);
+}
+.focus-mode .bar {
+    justify-content: flex-end;
+    border-color: transparent;
+    background: transparent;
+}
+.focus-mode .note {
+    margin-top: 12vh;
+}
+.focus-mode .cm-line:not(.cm-activeLine) {
+    transition: opacity 0.3s;
+}
+
+/* The outline. */
+.outline {
+    position: fixed;
+    right: 1rem;
+    top: 4.5rem;
+    width: 16rem;
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    padding: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 36px rgb(0 0 0 / 0.2);
+    z-index: 30;
+}
+.outline[hidden] {
+    display: none;
+}
+.outline button {
+    display: block;
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    font: 0.875rem/1.35 var(--font-mono);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.outline button:hover,
+.outline button:focus-visible {
+    background: var(--hover);
+}
+.outline p {
+    margin: 0.5rem;
+    color: var(--comment);
+    font-size: 0.875rem;
+}
+
+/* Toasts. */
+.toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 3rem;
+    translate: -50% 0;
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+    z-index: 100;
+    pointer-events: none;
+}
+.toast {
+    pointer-events: auto;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    font: 500 0.8125rem/1.3 var(--font-mono);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+    animation: pop 0.16s ease-out;
+    transition: opacity 0.35s, translate 0.35s;
+}
+.toast a {
+    color: inherit;
+    font-weight: 700;
+}
+.toast--out {
+    opacity: 0;
+    translate: 0 6px;
+}
+
+/* Unsaved work found in this browser. */
+.recover {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+.recover span {
+    flex: 1 1 18rem;
+}
+
+/* The shortcuts sheet. */
+.shortcuts {
+    width: min(40rem, calc(100vw - 2rem));
+}
+.shortcuts h3 {
+    margin: 1.25rem 0 0.5rem;
+    font: 600 0.75rem/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--comment);
+}
+.shortcuts dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.25rem;
+    margin: 0;
+}
+.shortcuts dt {
+    white-space: nowrap;
+}
+.shortcuts dd {
+    margin: 0;
+}
+kbd {
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font: 0.75rem/1.4 var(--font-mono);
+    background: var(--surface);
+}
+
+.statusbar__spacer {
+    flex: 1;
+}
+.statusbar__hint {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.field--check {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.switcher__none {
+    padding: 0.75rem 1rem;
+    color: var(--comment);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bubble, .toast, .cm-editor .inserter {
+        animation: none;
+        transition: none;
+    }
+}
+
+/* Image fields: drop target, the picker, and ink covers shown the way the site draws them. */
+.asset { position: relative; border-radius: 6px; transition: box-shadow 0.12s, background-color 0.12s; }
+.asset[data-drop] { box-shadow: 0 0 0 2px var(--accent, #d79921) inset; background: color-mix(in srgb, var(--accent, #d79921) 10%, transparent); }
+.asset[data-busy] .asset__preview { opacity: 0.5; }
+/* An ink drawing is shown as the site shows it: the lines in one colour on the cream
+   page. The cream sits on the frame, not on the image, because a filter darkens an
+   element's own background too, and the preview would be a black square. */
+.asset__frame { display: inline-flex; flex: none; border-radius: 4px; }
+.asset__frame:has(> .asset__preview[hidden]) { display: none; }
+.asset[data-ink] .asset__frame { background: #ebdbb2; padding: 0.5rem; }
+.asset[data-ink] .asset__preview { filter: brightness(0); background: none; padding: 0; }
+.asset__library { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.4rem; max-height: 16rem; overflow: auto; padding: 0.4rem; border: 1px solid var(--line, #665c54); border-radius: 6px; }
+.asset__library[hidden] { display: none; }
+.asset__note { grid-column: 1 / -1; margin: 0; color: var(--grey); }
+.asset__pick { display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 0.25rem; border: 1px solid transparent; border-radius: 4px; background: var(--grey); cursor: pointer; }
+.asset__pick img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.asset__pick:hover, .asset__pick:focus-visible { border-color: var(--accent, #d79921); outline: none; }
+.asset__pick[aria-current] { box-shadow: 0 0 0 2px var(--accent, #d79921); }
+.asset[data-ink] .asset__pick img { filter: brightness(0); }
+.asset[data-ink] .asset__pick { background: #ebdbb2; }
+
+/* ---- 12. Translations ----------------------------------------------------------------
+ * Only drawn when the site publishes in more than one language. */
+.langtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+.langtabs__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--comment);
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+.langtabs__tab:hover { color: var(--fg); background: var(--hover); }
+.langtabs__tab[aria-current='page'] { color: var(--fg); border-color: var(--accent); background: var(--surface); font-weight: 600; }
+.langtabs__tab[data-state='missing'] { border-style: dashed; }
+.langtabs__note { font-size: 0.75rem; color: var(--comment); font-weight: 400; }
+.langtabs__add { font-weight: 700; color: var(--accent); }
+.langtabs__dot { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--orange, var(--red)); }
+.notice--outdated { border-left-color: var(--orange, var(--yellow)); display: block; width: fit-content; max-width: min(100% - 3rem, 60rem); text-wrap: balance; }
+
+.langpick { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.3rem 0.5rem; }
+.langpick__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.875rem;
+}
+.langpick__item:has(input:checked) { border-color: var(--accent); background: var(--surface); }
+.langpick__item:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.langpick__item input { margin: 0; accent-color: var(--accent); }
+
+.preview { position: relative; }
+.preview__switch {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.75rem;
+    z-index: 1;
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+.preview__switch button { padding: 0.25rem 0.75rem; border: 0; background: none; color: var(--comment); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.preview__switch button[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+
+.translate-start { max-width: 40rem; }
+.translate-start__flag { font-size: 3rem; margin: 0 0 0.5rem; line-height: 1; }
+.translate-start__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+.langchip { display: inline-block; padding: 0 0.4rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.72rem; color: var(--comment); text-decoration: none; vertical-align: 1px; }
+.langchip:hover { color: var(--fg); border-color: var(--accent); }
+.langchip--draft { border-style: dashed; }
+.langchip--outdated { border-color: var(--yellow); }
+
+/* The preview sticks just below the sticky top bar (44px), not under it. */
+.preview {
+    top: 3.25rem;
+    height: calc(100dvh - 6.5rem);
+}
+@media (max-width: 1100px) {
+    .preview { height: 70dvh; }
+}
+
+/* A translation: a plain split. The original on the left, set like the editor's text,
+   scrolling on its own; the translation on the right. A faint flag above each. */
+.workspace--original > .note,
+.original {
+    flex: 1 1 50%;
+    width: auto;
+    max-width: var(--measure);
+}
+.workspace--original > .note {
+    margin-inline: 2.5rem 2rem;
+}
+.original {
+    position: sticky;
+    top: 2.75rem;
+    height: calc(100dvh - 5.5rem);
+    overflow: auto;
+    margin: 0 0 0 2rem;
+    padding: 2.5rem 2.5rem 30vh 0;
+    border-inline-end: 1px solid var(--border);
+    color: var(--muted);
+    scrollbar-width: thin;
+}
+.lang-legend {
+    margin: 0 0 0.75rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    opacity: 0.4;
+    user-select: none;
+}
+.original__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+.original__summary {
+    margin: 1rem 0 1.5rem;
+    font-size: 0.95rem;
+    color: var(--comment);
+}
+.original__prose {
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.7;
+}
+.original__prose :is(h1, h2, h3, h4) { font-size: 1.35rem; line-height: 1.3; margin: 2rem 0 0.5rem; }
+.original__prose :is(img, video, iframe) { max-width: 100%; height: auto; }
+.original__prose pre { overflow: auto; font-size: 0.85rem; }
+.original__prose a { color: inherit; }
+@media (max-width: 1100px) {
+    .workspace--original { flex-direction: column; }
+    .original { position: static; height: auto; max-height: 45dvh; max-width: none; width: calc(100% - 3rem); margin: 0 1.5rem; padding: 1.5rem 0; border-inline-end: 0; border-bottom: 1px solid var(--border); }
+}
+
+/* Scrollbars: thin and in the theme's colours everywhere, instead of the system's grey slabs. */
+html,
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--fg) 28%, transparent) transparent;
+}
+*:hover {
+    scrollbar-color: color-mix(in oklab, var(--fg) 45%, transparent) transparent;
+}
+/* The original beside a translation: no bar at all until the pointer is over it. */
+.original {
+    scrollbar-color: transparent transparent;
+}
+.original:hover,
+.original:focus-within {
+    scrollbar-color: color-mix(in oklab, var(--fg) 35%, transparent) transparent;
+}
+
+/* A translation's own actions, top right. They slide in from the right edge, one after
+   another, so it is clear they belong to this language and not to the post. */
+.bar__lang {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding-inline-end: 0.5rem;
+    margin-inline-end: 0.25rem;
+    border-inline-end: 1px solid var(--border);
+}
+.bar__lang > * {
+    animation: lang-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bar__lang > :nth-child(1) { animation-delay: 0.20s; }
+.bar__lang > :nth-child(2) { animation-delay: 0.16s; }
+.bar__lang > :nth-child(3) { animation-delay: 0.12s; }
+.bar__lang > :nth-child(4) { animation-delay: 0.08s; }
+.bar__lang > :nth-child(5) { animation-delay: 0.04s; }
+@keyframes lang-in {
+    from { opacity: 0; transform: translateX(2.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bar__lang > * { animation: none; }
+}
+.bar__lang-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--hover);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.button--quiet {
+    background: none;
+    border-color: var(--border);
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.65rem;
+}
+.button--quiet:hover { background: var(--hover); border-color: var(--border-strong); }
+.button--danger { color: var(--red); }
+.button--danger:hover { border-color: var(--red); background: color-mix(in oklab, var(--red), transparent 88%); }
+.bar__lang [data-sync] { border-color: var(--yellow); }
+.bar__lang [hidden] { display: none; }
+/* Narrow screens: the labels give way to the name, the buttons keep their place. */
+@media (max-width: 900px) {
+    .bar__lang-name { display: none; }
+}
+
+/* Revisions: the revise button (a dot when a revision is waiting), the revision's
+   own actions in the bar, and a word beside each column's flag. */
+.bar__form { display: contents; }
+.revise-btn { position: relative; }
+.revise-btn--open::after {
+    content: '';
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.button--apply { border-color: var(--green, var(--accent)); color: var(--green, var(--accent)); font-weight: 600; }
+.button--apply:hover { background: color-mix(in oklab, var(--green, var(--accent)), transparent 88%); }
+.lang-legend span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.settings-links { margin: 1.25rem 0 1rem; font-size: .875rem; }
+.settings-links > div { display: grid; grid-template-columns: 10.5rem 1fr; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.settings-links > div > div { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.settings-links strong { color: var(--comment); font-weight: 500; }
+.settings-links a { color: inherit; text-decoration: underline; text-underline-offset: .22em; text-decoration-color: var(--border); }
+.settings-links a:hover, .settings-links a:focus-visible { text-decoration-color: currentColor; color: var(--accent); }
+.settings-summary { font-size: .8rem; color: var(--comment); }
+.settings-category {
+    margin-top: 2rem;
+    color: var(--accent);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.settings-category + .settings-group { margin-top: .5rem; }
+.settings-group { padding: 1.25rem 0; scroll-margin-top: 1rem; }
+.settings-group:target h2 { color: var(--accent); }
+@media (max-width: 42rem) {
+    .settings-links > div { grid-template-columns: 1fr; gap: .35rem; padding: .75rem 0; }
+    .settings-group .prop { grid-template-columns: minmax(0, 1fr); }
+}
+.settings-group h2 { font-size: 1.1rem; }
+.settings-group p { color: var(--comment); margin: .25rem 0 .75rem; font-size: .875rem; }
+
+.social-settings .rowset { container-type: inline-size; }
+.social-settings .rowset__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: .25rem .5rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--border);
+}
+.social-settings input[data-column="acct"] {
+    max-width: 28ch;
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.social-settings #field-posts_per_page { max-width: 10ch; }
+.social-settings .rowset__check {
+    grid-column: 1 / -1;
+    white-space: normal;
+    color: inherit;
+    padding: .2rem 0;
+}
+.social-settings [data-row-up] { grid-area: 1 / -3; }
+.social-settings [data-row-remove] { grid-area: 1 / -2; }
+@container (min-width: 30rem) {
+    .social-settings .rowset__row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto auto; }
+    .social-settings input[data-column="acct"] { grid-column: 1 / 3; }
+    .social-settings .rowset__check:nth-of-type(odd) { grid-column: 1; }
+    .social-settings .rowset__check:nth-of-type(even) { grid-column: 2 / -1; }
+}
+.social-settings .rowset__row:has([data-column="acct"]:placeholder-shown) :is(.rowset__check, button),
+.note:has(#field-hide_mention_openers:not(:checked)) .rowset__check:has([data-column="media_mentions"]) {
+    display: none;
+}
+
+.social-popup { padding-bottom: 0; }
+.social-popup strong { display: block; margin-top: 1rem; }
+.social-popup a { display: inline-flex; gap: .4rem; align-items: center; overflow-wrap: anywhere; max-width: 100%; color: var(--accent); }
+.social-popup a svg { width: 1em; height: 1em; flex: none; }

@@ -1,0 +1,153 @@
+{% import "parts.html" as parts %}
+{% macro cell(column, value) %}{% set n = column.name %}{% if column.type == 'boolean' %}<label class="rowset__check" title="{{ (column.help or column.label)|tr }}"><input type="checkbox" data-column="{{ n }}"{% if value == true %} checked{% endif %}> {{ column.label|tr }}</label>{% elif column.options %}<select data-column="{{ n }}" aria-label="{{ column.label|tr }}">{% for o in column.options %}<option value="{{ o }}"{% if o == (value if value is not none else column.options[0]) %} selected{% endif %}>{{ (column.option_labels or {})[o] or ('no icon' if o == '' else o) }}</option>{% endfor %}</select>{% elif column.long %}<textarea rows="3" data-column="{{ n }}" placeholder="{{ column.label|tr }}" aria-label="{{ column.label|tr }}">{{ value if value is not none and value is not mapping and (value is not sequence or value is string) else '' }}</textarea>{% else %}<input type="text" data-column="{{ n }}" value="{{ value if value is not none and value is not mapping and (value is not sequence or value is string) else '' }}" placeholder="{{ column.label|tr }}" aria-label="{{ column.label|tr }}" spellcheck="false">{% endif %}{% endmacro %}
+{% macro row(columns, record, cards) %}{% if not cards %}<div class="rowset__row">{% for c in columns %}{{ cell(c, record[c.name]) }}{% endfor %}<button class="block__button" type="button" data-row-up title="{{ "Move up"|tr }}">↑</button><button class="block__button" type="button" data-row-remove title="{{ "Remove"|tr }}">✕</button></div>{% else %}<div class="rowset__row card"><div class="card__bar"><span class="card__grip" title="{{ "Drag to reorder"|tr }}" aria-hidden="true">⠿</span><button class="block__button" type="button" data-row-up title="{{ "Move earlier"|tr }}">←</button><button class="block__button" type="button" data-row-down title="{{ "Move later"|tr }}">→</button><button class="block__button" type="button" data-card-edit>{{ "Edit"|tr }}</button><button class="block__button" type="button" data-row-remove title="{{ "Remove this card"|tr }}">✕</button></div><div class="card__view" data-card-view></div><dialog class="dialog" data-card-dialog><div class="dialog__form"><h2 class="dialog__title">{{ "Edit card"|tr }}</h2>{% for c in columns %}<div class="dialog__row" data-for="{{ c.name }}">{% if c.type != 'boolean' %}<span class="dialog__label">{{ c.label|tr }}</span>{% endif %}{{ cell(c, record[c.name]) }}<small class="dialog__hint">{{ c.help or '' }}</small></div>{% endfor %}<p class="dialog__error" data-card-error hidden></p><div class="dialog__actions"><button class="button" type="button" data-card-cancel>{{ "Cancel"|tr }}</button><button class="button button--primary" type="button" data-card-done>{{ "Done"|tr }}</button></div></div></dialog></div>{% endif %}{% endmacro %}
+{% macro field(f, value) %}{% set n = f.name %}{% set id = 'field-' ~ n %}{% set empty = value is none or value == '' or value == [] or value == false %}{% set shows_help = f.type in ['rows', 'asset'] or (f.type == 'languages' and f.multiple) %}
+<div class="prop{% if f.quiet and empty %} prop--quiet{% endif %}{% if f.type == 'rows' %} prop--wide{% endif %}"{% if f.help and not shows_help %} title="{{ f.help|tr }}"{% endif %}>
+<label class="prop__label" for="{{ id }}">{{ f.label|tr }}{% if f.required %} <abbr title="{{ 'required'|tr }}">*</abbr>{% endif %}</label>
+<div class="prop__value">
+{% if f.type == 'languages' and f.multiple %}{% set chosen = value if value is sequence and value is not string else [] %}{% set known = language_catalog|map(attribute='code')|list %}<div class="langpick" id="{{ id }}" data-field="{{ n }}" data-kind="languages" role="group" aria-label="{{ f.label|tr }}"{% if f.help %} aria-describedby="{{ id }}-help"{% endif %}>{% for l in language_catalog %}<label class="langpick__item"><input type="checkbox" value="{{ l.code }}"{% if l.code == fields.locale %} disabled{% endif %}{% if l.code in chosen %} checked{% endif %}><span aria-hidden="true">{{ l.flag }}</span> {{ l.native }}</label>{% endfor %}{% for c in chosen if c not in known %}<label class="langpick__item"><input type="checkbox" value="{{ c }}" checked> {{ c }}</label>{% endfor %}</div>
+{% if f.help %}<small class="prop__help" id="{{ id }}-help">{{ f.help|tr }}</small>{% endif %}
+{% elif f.type == 'languages' %}{% set options = interface_languages if n == 'locale' else language_catalog %}{% set known = options|map(attribute='code')|list %}<select id="{{ id }}" data-field="{{ n }}" data-kind="text">{% for l in options %}<option value="{{ l.code }}"{% if l.code == value %} selected{% endif %}>{{ l.flag }} {{ l.native }}</option>{% endfor %}{% if value and value not in known %}<option selected>{{ value }}</option>{% endif %}</select>
+{% elif f.multiple %}<ul class="rows" data-field="{{ n }}" data-kind="list">{% set items = value if value is sequence and value is not string else [] %}{% for item in items %}<li><textarea rows="1" data-autogrow{% if loop.first %} id="{{ id }}"{% endif %} placeholder="{{ "Add…"|tr }}">{{ item }}</textarea></li>{% endfor %}<li><textarea rows="1" data-autogrow{% if not items %} id="{{ id }}"{% endif %} placeholder="{{ "Add…"|tr }}"></textarea></li></ul>
+{% elif f.type == 'rows' %}{% set cards = f.layout == 'cards' %}<div class="rowset{% if cards %} rowset--cards{% endif %}" data-field="{{ n }}" data-kind="rows"{% if cards %} data-layout="cards"{% endif %}>{% for e in (value if value is sequence and value is not string else []) %}{{ row(f.columns, e if e is mapping else {}, cards) }}{% endfor %}<template>{{ row(f.columns, {}, cards) }}</template>{% if cards %}<button class="card card--add" type="button" data-row-add>{{ icon('plus') }} {{ 'Add card'|tr }}</button>{% endif %}</div>{% if f.help %}<small class="prop__help">{{ f.help|tr }}</small>{% endif %}
+{% elif f.type == 'asset' %}{% set uploaded = value if value is string else '' %}{% set builtin = f.builtin or '' %}{% set shown = ('/admin/cover/' ~ (uploaded|split('/')|list|last)) if uploaded[:5] == '/img/' else (uploaded or builtin) %}<div class="asset" data-field="{{ n }}" data-kind="asset"{% if f.ink %} data-ink{% endif %} data-value="{{ uploaded }}" data-builtin="{{ builtin }}"><span class="asset__frame"><img class="asset__preview" src="{{ shown }}" alt=""{% if not shown %} hidden{% endif %}></span><span class="asset__default"{% if uploaded %} hidden{% endif %}>{{ ('default' if builtin else 'none')|tr }}</span><button class="button" type="button" id="{{ id }}" data-asset-upload>{{ "Replace"|tr }}</button><button class="button" type="button" data-asset-clear{% if not uploaded %} hidden{% endif %}>{{ ('Reset' if builtin else 'Remove')|tr }}</button><input type="file" accept="{{ (f.accept or ['image/*'])|join(',') }}" hidden></div>{% if f.help %}<small class="prop__help">{{ f.help|tr }}</small>{% endif %}
+{% elif f.type == 'boolean' %}<input type="checkbox" id="{{ id }}" data-field="{{ n }}" data-kind="boolean"{% if value == true %} checked{% endif %}>
+{% elif f.type == 'select' %}<select id="{{ id }}" data-field="{{ n }}" data-kind="text">{% if not f.required %}<option value="">{{ (f.empty or "Default")|tr }}</option>{% endif %}{% for o in f.options %}{% set ov = o.value if o is mapping else o %}<option value="{{ ov }}"{% if ov == value %} selected{% endif %}>{{ (o.label|tr) if o is mapping else (o|tr if n == 'status' else o) }}</option>{% endfor %}</select>
+{% elif f.type == 'relation' %}<select id="{{ id }}" data-field="{{ n }}" data-kind="text"><option value="">—</option>{% for c in choices[n] or [] %}<option value="{{ c.slug }}"{% if c.slug == value %} selected{% endif %}>{{ c.title }}</option>{% endfor %}</select>
+{% elif f.type == 'datetime' %}<input type="datetime-local" step="1" id="{{ id }}" data-field="{{ n }}" data-kind="datetime" data-iso="{{ value or '' }}">
+{% elif f.type == 'number' %}<input type="number" step="any" id="{{ id }}" data-field="{{ n }}" data-kind="text" value="{{ value if value is not none else '' }}">
+{% else %}<textarea rows="1" id="{{ id }}" data-field="{{ n }}" data-kind="text" data-autogrow placeholder="{{ "Empty"|tr }}">{{ value if value is not none and value is not mapping and (value is not sequence or value is string) else '' }}</textarea>{% endif %}
+</div></div>{% endmacro %}
+<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs">{{ parts.crumbs_parent(definition, tabs) }}{% if definition.singleton %}<span>{{ definition.label|tr }}</span>{% else %}<a href="/admin/{{ definition.name }}">{{ definition.label|tr }}</a><span aria-hidden="true">/</span><span>{{ slug }}</span>{% if language %}<span aria-hidden="true">/</span><span>{{ language.native }}</span>{% endif %}{% if revision %}<span aria-hidden="true">/</span><span>{{ "Revision"|tr }}</span>{% endif %}{% endif %}</nav>
+    <span class="bar__spacer"></span>
+    {% if read_only %}<span class="save-state" data-state="readonly">{{ "Only admins can change this page."|tr }}</span>{% else %}<span class="save-state" data-save-state aria-live="polite">{{ "Saved"|tr }}</span>{% endif %}
+    {% if has_body %}<button class="ghost" type="button" data-preview-toggle title="{{ "Preview as the site shows it (Ctrl+.)"|tr }}" aria-pressed="false">{{ icon('eye') }}<span class="sr-only">{{ "Preview"|tr }}</span></button>
+    <button class="ghost" type="button" data-focus-toggle title="{{ "Focus mode (Ctrl+Shift+F)"|tr }}" aria-pressed="false">{{ icon('focus') }}<span class="sr-only">{{ "Focus mode"|tr }}</span></button>{% endif %}
+    {% if can_revise and not revision and not read_only %}{% set revise_tip = 'Continue the revision' if has_revision else 'Revise: write a new version beside this one' %}<form method="post" action="/admin/{{ definition.name }}/{{ slug }}/revise/start" data-revise class="bar__form"><input type="hidden" name="csrf" value="{{ user.csrf }}">{% if language %}<input type="hidden" name="lang" value="{{ language.code }}">{% endif %}<button class="ghost revise-btn{% if has_revision %} revise-btn--open{% endif %}" type="submit" title="{{ revise_tip|tr }}" aria-label="{{ revise_tip|tr }}">{{ icon('revise') }}</button></form>{% endif %}
+    {% if revision %}<div class="bar__lang" role="group" aria-label="{{ "Revision"|tr }}">
+        <span class="bar__lang-name">{% if original.flag %}<span aria-hidden="true">{{ original.flag }}</span> {% endif %}{{ 'Revision'|tr }}</span>
+        <form method="post" action="/admin/{{ definition.name }}/{{ slug }}/revise/discard" data-revision-discard class="bar__form"><input type="hidden" name="csrf" value="{{ user.csrf }}">{% if language %}<input type="hidden" name="lang" value="{{ language.code }}">{% endif %}<button class="button button--quiet button--danger" type="submit">{{ "Discard revision"|tr }}</button></form>
+        <form method="post" action="/admin/{{ definition.name }}/{{ slug }}/revise/apply" data-revision-apply class="bar__form"><input type="hidden" name="csrf" value="{{ user.csrf }}">{% if language %}<input type="hidden" name="lang" value="{{ language.code }}">{% endif %}<button class="button button--quiet button--apply" type="submit" title="Save this revision and make it the published version. The version it replaces goes to the trash.">{{ "Apply revision"|tr }}</button></form>
+    </div>{% elif language %}<div class="bar__lang" role="group" aria-label="{{ language.native }} translation">
+        <span class="bar__lang-name">{% if language.flag %}<span aria-hidden="true">{{ language.flag }}</span> {% endif %}{{ language.native }}</span>
+        <button class="button button--quiet" type="button" data-sync{% if not outdated %} hidden{% endif %} title="{{ 'The original has changed since this was translated. Use this once the translation matches it again.'|tr }}">{{ "Mark as up to date"|tr }}</button>
+        <button class="button button--quiet" type="button" data-copy-original title="Replace this translation's text with the original's, to translate it again">{{ "Copy the original"|tr }}</button>
+        {% if view_url %}<a class="button button--quiet" href="{{ view_url }}" target="_blank" rel="noopener" data-view-translation{% if fields.status != 'published' %} hidden{% endif %}>{{ "View on the site"|tr }} <span aria-hidden="true">↗</span></a>{% endif %}
+        {% if can_delete %}<button class="button button--quiet button--danger" type="button" data-delete>{{ 'Delete'|tr }} {{ language.native }}</button>{% endif %}
+    </div>{% endif %}
+    {% if view_url and not language and not revision %}<a class="ghost" href="{{ view_url }}" target="_blank" rel="noopener" title="{{ "View on the site"|tr }}" data-view-url>{{ icon('external') }}<span class="sr-only">{{ "View on the site"|tr }}</span></a>{% endif %}
+    {% if not read_only %}{% if has_status and not revision %}<button class="button" type="button" data-publish hidden></button>{% endif %}
+    <button class="button button--primary" type="button" data-save title="{{ "Save (Ctrl+S)"|tr }}">{{ "Save"|tr }}</button>{% endif %}
+    {% if can_delete and not language and not revision %}<button class="ghost" type="button" data-delete title="{{ "Move to the trash"|tr }}">{{ icon('trash') }}<span class="sr-only">{{ "Move to the trash"|tr }}</span></button>{% endif %}
+</header>
+{{ parts.tab_row(tabs, definition) }}
+{% include "langtabs.html" %}
+{% if language and outdated and not revision %}<p class="notice notice--outdated" data-outdated>{{ 'The original changed. Update the translation and mark it as up to date.'|tr }}</p>{% endif %}
+{% if definition.notice %}<p class="notice">{{ definition.notice|tr }}</p>{% endif %}
+{% if parse_error %}<p class="notice notice--error" role="alert">This file's front matter could not be read, so its properties are shown empty. Saving now would overwrite them. Fix the file by hand first.<br><code>{{ parse_error }}</code></p>{% endif %}
+<div class="workspace" data-workspace>
+{% if original %}<aside class="original" data-original aria-label="{{ 'The published version' if revision else 'The original, in ' ~ original.lang }}" lang="{{ original.code }}">
+<p class="lang-legend" aria-hidden="true">{{ original.flag or original.code }}{% if original.label %} <span>{{ original.label }}</span>{% endif %}</p>
+<h1 class="original__title">{{ original.title }}</h1>{% if original.summary %}<p class="original__summary">{{ original.summary }}</p>{% endif %}
+<div class="original__prose">{{ original.html|safe }}</div>
+</aside>{% endif %}
+<form class="note" id="document" autocomplete="off" onsubmit="return false"{% if read_only %} inert aria-readonly="true"{% endif %}>
+    {% if revision %}<p class="lang-legend" aria-hidden="true">{{ original.flag or original.code }} <span>revision</span></p>{% elif language %}<p class="lang-legend" aria-hidden="true">{{ language.flag or language.code }}</p>{% endif %}
+    {% if definition.name == 'social' %}
+    <textarea class="note__title" rows="1" aria-label="{{ 'Name'|tr }}" data-field="title" data-kind="text" data-autogrow>{{ fields.title or '' }}</textarea>
+    <p class="settings-summary">{{ "These filters apply to the Social page, RSS and Atom. Saving new rules hides the old results until sync finishes."|tr }}</p>
+    {% for heading, names in [
+        ['All accounts', ['public_only','hide_mention_openers']],
+        ['Per account', ['accounts']],
+        ['Profile and page', ['instance','profile_url','lede','description','posts_per_page','media_host']]
+    ] %}
+    <section class="props props--all settings-group social-settings">
+        <h2>{{ heading|tr }}</h2>
+        {% for f in definition.fields if f.name in names %}
+            {{ field(f, true if f.name == 'public_only' and fields[f.name] is not boolean else fields[f.name]) }}
+            {% if f.type == 'boolean' %}<p>{{ f.help|tr }}</p>{% endif %}
+        {% endfor %}
+    </section>
+    {% endfor %}
+    {% elif definition.name == 'site' %}
+    {% set categories = [
+        ['Website', [
+            ['identity', 'Identity', 'Choose the site name and how the author is credited.', ['title','short_name','author','alternate_name']],
+            ['look', 'Appearance', 'Choose the theme, its colours, and light or dark.', ['theme','scheme','mode']],
+            ['branding', 'Branding', 'Set the logo in the header and the icon in browser tabs.', ['logo','favicon']],
+            ['menu', 'Navigation', 'Choose which links appear in the header and in what order.', ['nav']],
+            ['language', 'Language', 'Set the default language for the site and original posts.', ['locale']]
+        ]],
+        ['Publishing', [
+            ['languages', 'Blog post translations', 'Choose which other languages you can translate posts into.', ['languages']],
+            ['appearance', 'Tags', 'Choose the colour shown beside each tag.', ['tag_colours']],
+            ['feeds', 'Feeds', 'Describe your site to readers who subscribe via RSS or Atom.', ['feed_title','feed_description','feed_email']]
+        ]],
+        ['Discoverability', [
+            ['search', 'Search engines', 'Specify the location associated with the site.', ['geo_region','geo_placename']]
+        ]],
+        ['Page copy', [
+            ['posts', 'Blog', 'Introduce the blog to readers and search engines.', ['blog_description']],
+            ['projects', 'Portfolio', 'Write the introduction and search description for your work.', ['portfolio_description','portfolio_tagline','portfolio_intro']]
+        ]]
+    ] %}
+    {% set copy = definition.copy_page %}
+    <h1>{{ ('Page copy' if copy else 'Settings')|tr }}</h1>
+    {% if copy %}
+    <nav class="settings-links"><a href="/admin/{{ copy }}">{{ 'Back to'|tr }} {{ ('Blog' if copy == 'posts' else 'Portfolio')|tr }}</a></nav>
+    {% else %}
+    <nav class="settings-links" aria-label="{{ "Settings sections"|tr }}">
+        {% for category, groups in categories if category != 'Page copy' %}
+        <div><strong>{{ category|tr }}</strong><div>
+            {% for id, label, help, names in groups %}<a href="#{{ id }}">{{ label|tr }}</a>{% endfor %}
+        </div></div>
+        {% endfor %}
+        {% if integrations %}
+        <div><strong>{{ "Integrations"|tr }}</strong><div>
+            {% for entry in integrations %}{% set d = entry.definition %}
+            <a href="/admin/{{ d.name }}">{{ ({'social': 'Fediverse', 'chat': 'Chat'}[d.name] or d.label)|tr }}<span aria-hidden="true"> →</span></a>
+            {% endfor %}
+        </div></div>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% if not read_only %}<p class="settings-summary" role="status" data-settings-summary>{{ "One save applies all changes."|tr }}</p>{% endif %}
+    {% for category, groups in categories %}
+        {% if not copy and category != 'Page copy' %}<div class="settings-category">{{ category|tr }}</div>{% endif %}
+        {% for id, label, help, names in groups %}
+        <section class="props props--all settings-group" id="{{ id }}" aria-labelledby="{{ id }}-heading"{% if (copy and copy != id) or (not copy and category == 'Page copy') %} hidden{% endif %}>
+            <h2 id="{{ id }}-heading">{{ label|tr }}</h2>
+            <p>{{ help|tr }}</p>
+            {% if id == 'language' %}<p>{{ "Changing this also changes the language assigned to existing posts without an explicit language. It does not translate your text."|tr }}</p>{% endif %}
+            {% for f in definition.fields %}{% if f.name in names %}{{ field(f, fields[f.name]) }}{% endif %}{% endfor %}
+        </section>
+        {% endfor %}
+    {% endfor %}
+    {% else %}
+    <textarea class="note__title" rows="1" placeholder="{{ "Untitled"|tr }}" aria-label="{{ "Title"|tr }}" spellcheck="true" data-field="title" data-kind="text" data-autogrow>{{ fields.title or '' }}</textarea>
+    {% if main %}<details class="props"{% if has_body %} data-remember="props-{{ definition.name }}"{% endif %} open><summary>{{ "Properties"|tr }}</summary>{% for f in main %}{{ field(f, fields[f.name]) }}{% endfor %}<button class="props__more" type="button" data-show-quiet hidden></button></details>{% endif %}
+    {% endif %}
+    {% if seo %}<details class="props" data-remember="seo"><summary>{{ "Search and sharing"|tr }}</summary>{% for f in seo %}{{ field(f, fields[f.name]) }}{% endfor %}{% if share_image_url %}<figure class="share-image" data-share-image><img src="{{ share_image_url }}" alt="The picture shown when a link to this is shared" loading="lazy"><figcaption>{{ 'Shown when a link is shared.'|tr }}</figcaption></figure>{% endif %}</details>{% endif %}
+    {% if has_body and popup_url %}
+    <section class="props settings-group social-popup" aria-labelledby="popup-heading">
+        <h2 id="popup-heading">{{ "“Why the fediverse?” popup"|tr }}</h2>
+        <p>{{ "The text below opens when visitors select “Why the fediverse?” on the Social page. Leave it empty to hide the button and popup."|tr }}</p>
+        <strong>{{ "Link for sharing or QR codes"|tr }}</strong>
+        <a href="{{ popup_url }}" target="_blank" rel="noopener">{{ popup_url }} {{ icon('external') }}</a>
+        <p>{{ "Adding ?from=qr opens the popup automatically until the visitor chooses “I understand” in that browser. The page button still works."|tr }}</p>
+        <strong>{{ "Popup content"|tr }}</strong>
+    </section>
+    {% endif %}
+    {% if has_body %}<div class="editor" data-editor><textarea class="editor__fallback" data-body spellcheck="true">{{ body }}</textarea></div>{% endif %}
+</form>
+{% if has_body %}<aside class="preview" data-preview hidden aria-label="{{ "Preview"|tr }}">{% if language %}<div class="preview__switch" role="group" aria-label="Show"><button type="button" data-preview-mode="translation" aria-pressed="true">{{ language.native }}</button><button type="button" data-preview-mode="original" aria-pressed="false">{{ "Original"|tr }}</button></div>{% endif %}<iframe title="{{ "Preview of this page as the site shows it"|tr }}" data-preview-frame></iframe></aside>{% endif %}
+</div>
+<footer class="statusbar">
+    {% if has_body %}<span data-word-count>{{ words }} {{ 'words'|tr }}</span><span data-reading-time></span>{% endif %}
+    <span>{{ 'edited'|tr }} {{ edited }}</span>
+    <span class="statusbar__spacer"></span>
+    <button class="statusbar__hint" type="button" data-shortcuts>{{ "Shortcuts"|tr }} <kbd>?</kbd></button>
+</footer>
+{% if not read_only %}<script type="application/json" id="lagom-document">{{ boot|tojson }}</script>{% endif %}

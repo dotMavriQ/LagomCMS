@@ -1,0 +1,7 @@
+target
+var
+reference
+dist
+admin/node_modules
+admin/src
+.git

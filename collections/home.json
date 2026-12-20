@@ -1,0 +1,71 @@
+{
+    "name": "home",
+    "label": "Home",
+    "group": "Site",
+    "order": 10,
+    "singleton": true,
+    "seo": false,
+    "fields": [
+        {
+            "name": "title",
+            "type": "text",
+            "label": "Name",
+            "required": true,
+            "help": "The large heading at the top of the start page. Leave empty to use the site name."
+        },
+        {
+            "name": "tagline",
+            "type": "text",
+            "label": "Tagline",
+            "multiple": true,
+            "help": "The line under the heading. One entry per line, as they should break on the page."
+        },
+        {
+            "name": "tab_title",
+            "type": "text",
+            "label": "Browser tab title",
+            "help": "The text in the browser tab, and the headline in search results. About 60 characters are shown."
+        },
+        {
+            "name": "description",
+            "type": "text",
+            "label": "Search description",
+            "help": "The line under the headline in search results and link previews. Phones show about 120 characters, desktops about 155."
+        },
+        {
+            "name": "links",
+            "type": "rows",
+            "label": "Link buttons",
+            "help": "The row of buttons under the text, in this order. Buttons with the GitHub or fediverse icon are marked as your own profile, which is what lets those two verify you. For the email button, type the address itself: the site hides it from scrapers and reveals it on click.",
+            "columns": [
+                {
+                    "name": "label",
+                    "label": "Label"
+                },
+                {
+                    "name": "url",
+                    "label": "Address"
+                },
+                {
+                    "name": "icon",
+                    "label": "Icon",
+                    "options": [
+                        "",
+                        "github",
+                        "linkedin",
+                        "email",
+                        "fediverse",
+                        "matrix"
+                    ]
+                }
+            ]
+        }
+    ],
+    "body": {
+        "enabled": true
+    },
+    "access": {
+        "read": "public",
+        "update": "editor"
+    }
+}

@@ -1,3 +1,4 @@
+import { tr } from './locale.js';
 /**
  * The admin's JavaScript, entry point.
  *
@@ -57,6 +58,7 @@ if (publish) {
     const text = publish.querySelector('[data-site-status-text]');
     const again = publish.querySelector('[data-site-status-again]');
     let timer = null;
+    let lastFinished = Number(publish.dataset.finished);
 
     const ago = (seconds) => {
         if (seconds < 60) return 'just now';
@@ -68,19 +70,19 @@ if (publish) {
     const draw = (status) => {
         publish.dataset.state = status.state;
         publish.title = '';
-        if (status.state === 'building') text.textContent = 'Publishing…';
-        if (status.state === 'never') text.textContent = 'Site not published yet';
+        if (status.state === 'building') text.textContent = tr('Publishing…');
+        if (status.state === 'never') text.textContent = tr('Site not published yet');
         if (status.state === 'published') {
-            text.textContent = 'Site is up to date';
+            text.textContent = tr('Site is up to date');
             publish.title = `Published ${ago(Date.now() / 1000 - status.finished)}, in ${status.seconds} s`;
         }
         if (status.state === 'failed') {
-            text.textContent = 'Publishing failed';
+            text.textContent = tr('Publishing failed');
             // The live site is untouched by a failed build; the reason is in the tooltip.
             publish.title = `${status.message ?? ''} The site still shows the last version that worked.`.trim();
         }
         again.hidden = status.state === 'building' || status.state === 'published';
-        again.querySelector('button').textContent = status.state === 'never' ? 'publish' : 'try again';
+        again.querySelector('button').textContent = status.state === 'never' ? tr('publish') : tr('try again');
     };
 
     const check = async () => {
@@ -89,6 +91,12 @@ if (publish) {
             const status = await (await fetch('/admin/publish', { headers: { accept: 'application/json' } })).json();
             draw(status);
             if (status.state === 'building') timer = setTimeout(check, 1000);
+            // A build has finished since we last looked: anything on this page that shows
+            // a piece of the website (the share image) is now out of date.
+            if (status.state === 'published' && status.finished !== lastFinished) {
+                lastFinished = status.finished;
+                document.dispatchEvent(new CustomEvent('lagom:published', { detail: status }));
+            }
         } catch {
             /* signed out, or the server is restarting: the line just stops updating */
         }
@@ -147,7 +155,15 @@ for (const figure of document.querySelectorAll('[data-share-image]')) {
     const image = figure.querySelector('img');
     const hide = () => { figure.hidden = true; };
     image.addEventListener('error', hide);
+    image.addEventListener('load', () => { figure.hidden = false; });
     if (image.complete && image.naturalWidth === 0) hide();
+    // The website redraws the picture when it is built, at the same address. Asking for it
+    // under a new "v" gets the new one past the browser's copy of the old one.
+    document.addEventListener('lagom:published', (event) => {
+        const url = new URL(image.src);
+        url.searchParams.set('v', event.detail.finished);
+        image.src = url.href;
+    });
 }
 
 // ---- "3 more": properties that are hidden while empty ----------------------------
@@ -161,29 +177,34 @@ for (const button of document.querySelectorAll('[data-show-quiet]')) {
         button.addEventListener('click', () => {
             panel.classList.add('props--all');
             button.remove();
-            panel.querySelectorAll('textarea[data-autogrow]').forEach((t) => t.dispatchEvent(new Event('input')));
         });
     }
 }
 
 // ---- Text boxes that grow with their text -------------------------------------
 
+// Sidebar and preview transitions can briefly leave a field one character wide.
+// Refit on width changes only, so changing the height never feeds back into itself.
+const measuredWidths = new WeakMap();
+function fitText(box) {
+    if (!box.clientWidth) return;
+    box.style.height = 'auto';
+    box.style.height = box.scrollHeight + 'px';
+}
+const textSizes = new ResizeObserver((entries) => {
+    for (const { target, contentRect: { width } } of entries) {
+        if (measuredWidths.get(target) === width) continue;
+        measuredWidths.set(target, width);
+        if (width > 0) fitText(target);
+    }
+});
+
 export function autogrow(textarea) {
-    const fit = () => {
-        textarea.style.height = 'auto';
-        textarea.style.height = textarea.scrollHeight + 'px';
-    };
-    textarea.addEventListener('input', fit);
-    fit();
+    textarea.addEventListener('input', () => fitText(textarea));
+    textSizes.observe(textarea);
+    fitText(textarea);
 }
 document.querySelectorAll('textarea[data-autogrow]').forEach(autogrow);
-
-// A folded panel has no height to measure, so fit its boxes when it opens.
-document.addEventListener('toggle', (event) => {
-    if (event.target.matches?.('details')) {
-        event.target.querySelectorAll('textarea[data-autogrow]').forEach((t) => t.dispatchEvent(new Event('input')));
-    }
-}, true);
 
 // ---- "New document": suggest an address from the title --------------------------
 
@@ -215,19 +236,47 @@ if (switcher) {
     let matches = [];
     let chosen = 0;
 
+    // Commands anyone can run from anywhere in the admin. Pages add their own to window.lagomCommands.
+    const commands = window.lagomCommands ?? (window.lagomCommands = []);
+    const click = (selector) => () => document.querySelector(selector)?.click();
+    commands.push(
+        { label: tr('New post'), hint: 'N on the site', run: () => { location.href = '/admin/posts/new'; } },
+        { label: tr('New project'), run: () => { location.href = '/admin/projects/new'; } },
+        { label: tr('Start page'), run: () => { location.href = '/admin'; } },
+        { label: tr('Open the site'), hint: '↗', run: () => window.open('/', '_blank', 'noopener') },
+        { label: tr('Switch light / dark'), run: click('[data-theme-toggle]') },
+        { label: tr('Show or hide the sidebar'), run: click('[data-toggle-sidebar]') },
+        { label: tr('Publish the site again'), run: () => document.querySelector('[data-site-status-again]')?.requestSubmit() },
+        { label: tr('Your account'), run: () => { location.href = '/admin/account'; } },
+    );
+
+    // Fuzzy enough: every typed character in order, words in any order.
+    const fits = (text, words) => words.every((word) => text.includes(word));
+
     const draw = () => {
-        // Every word typed has to appear somewhere in the title or its collection.
-        const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-        matches = outline
-            .filter((doc) => words.every((word) => (doc.title + ' ' + doc.where).toLowerCase().includes(word)))
-            .slice(0, 12);
+        const raw = input.value;
+        const asCommands = raw.startsWith('>');
+        const words = raw.replace(/^>/, '').toLowerCase().split(/\s+/).filter(Boolean);
+        if (asCommands) {
+            matches = commands
+                .filter((c) => !c.when || c.when())
+                .filter((c) => fits(c.label.toLowerCase(), words))
+                .slice(0, 14)
+                .map((c) => ({ title: c.label, where: c.hint ?? '', run: c.run }));
+        } else {
+            // Every word typed has to appear somewhere in the title or its collection.
+            matches = outline
+                .filter((doc) => fits((doc.title + ' ' + doc.where).toLowerCase(), words))
+                .slice(0, 12);
+        }
         chosen = Math.min(chosen, Math.max(0, matches.length - 1));
 
         results.replaceChildren(...matches.map((doc, i) => {
             const item = document.createElement('li');
             const link = document.createElement('a');
-            link.href = doc.url;
+            link.href = doc.url ?? '#';
             link.textContent = doc.title;
+            if (doc.run) link.addEventListener('click', (event) => { event.preventDefault(); switcher.close(); doc.run(); });
             const where = document.createElement('small');
             where.textContent = doc.status && doc.status !== 'published' ? `${doc.where} · ${doc.status}` : doc.where;
             link.append(where);
@@ -235,10 +284,16 @@ if (switcher) {
             item.append(link);
             return item;
         }));
+        if (matches.length === 0) {
+            const none = document.createElement('li');
+            none.className = 'switcher__none';
+            none.textContent = asCommands ? tr('No command by that name.') : tr('Nothing found. Type > for commands.');
+            results.replaceChildren(none);
+        }
     };
 
-    const open = () => {
-        input.value = '';
+    const open = (commandsFirst = false) => {
+        input.value = commandsFirst === true ? '>' : '';
         chosen = 0;
         draw();
         switcher.showModal();
@@ -251,7 +306,9 @@ if (switcher) {
             chosen = (chosen + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % Math.max(1, matches.length);
             draw();
         } else if (event.key === 'Enter' && matches[chosen]) {
-            location.href = matches[chosen].url;
+            event.preventDefault();
+            const hit = matches[chosen];
+            if (hit.run) { switcher.close(); hit.run(); } else location.href = hit.url;
         }
     });
     // A click on the dimmed area around the box closes it.
@@ -259,16 +316,33 @@ if (switcher) {
         if (event.target === switcher) switcher.close();
     });
 
-    document.querySelector('[data-quick-open]')?.addEventListener('click', open);
+    document.querySelector('[data-quick-open]')?.addEventListener('click', () => open());
+    document.addEventListener('lagom:palette', () => open(true));
     document.addEventListener('keydown', (event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o' && !event.shiftKey) {
             event.preventDefault();
             open();
         }
+        // Ctrl+K outside the editor (inside it, the editor decides: link or palette).
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.target.closest?.('.cm-editor')) {
+            event.preventDefault();
+            open(true);
+        }
     });
 }
 
 // ---- The editor -------------------------------------------------------------------
+
+// ---- Account: the editing circle on the site ---------------------------------------------------
+
+const orbPref = document.querySelector('[data-orb-pref]');
+if (orbPref) {
+    orbPref.checked = localStorage.getItem('lagom-orb-hidden') !== '1';
+    orbPref.addEventListener('change', () => {
+        if (orbPref.checked) localStorage.removeItem('lagom-orb-hidden');
+        else localStorage.setItem('lagom-orb-hidden', '1');
+    });
+}
 
 if (document.getElementById('lagom-document')) {
     import('./document.js');

@@ -1,0 +1,108 @@
+{
+    "name": "social",
+    "label": "Social",
+    "group": "Integrations",
+    "order": 70,
+    "singleton": true,
+    "seo": false,
+    "fields": [
+        {
+            "name": "title",
+            "type": "text",
+            "label": "Name",
+            "required": true
+        },
+        {
+            "name": "instance",
+            "type": "text",
+            "label": "Instance",
+            "help": "The address of the fediverse server the posts come from."
+        },
+        {
+            "name": "profile_url",
+            "type": "text",
+            "label": "Your profile",
+            "help": "The address of your own profile on that server. It is what \"follow\" and \"open profile\" point at. The first account below is treated as yours."
+        },
+        {
+            "name": "lede",
+            "type": "text",
+            "label": "Introduction",
+            "help": "The sentence under your handle on the page."
+        },
+        {
+            "name": "description",
+            "type": "text",
+            "label": "Search description",
+            "help": "The line under the headline in search results and link previews."
+        },
+        {
+            "name": "media_host",
+            "type": "text",
+            "label": "Image host to make small copies of",
+            "quiet": true,
+            "help": "Optional. Name the host your instance keeps its media on (media.example.com). The CMS shrinks each image from it once and keeps the copy, so the page loads small images instead of originals."
+        },
+        {
+            "name": "accounts",
+            "type": "rows",
+            "label": "Accounts shown",
+            "help": "The first account is your profile. Media only requires an attachment. The @mention exception keeps posts with attachments, but still respects Hide replies.",
+            "columns": [
+                {
+                    "name": "acct",
+                    "label": "Account"
+                },
+                {
+                    "name": "hide_replies",
+                    "label": "Hide replies",
+                    "type": "boolean"
+                },
+                {
+                    "name": "hide_boosts",
+                    "label": "Hide boosts",
+                    "type": "boolean"
+                },
+                {
+                    "name": "media_only",
+                    "label": "Media only",
+                    "type": "boolean"
+                },
+                {
+                    "name": "media_mentions",
+                    "label": "Keep @mentions with media",
+                    "type": "boolean"
+                }
+            ]
+        },
+        {
+            "name": "public_only",
+            "type": "boolean",
+            "label": "Public posts only",
+            "help": "Turn off to publish unlisted posts too. Followers-only and direct posts stay private."
+        },
+        {
+            "name": "hide_mention_openers",
+            "type": "boolean",
+            "label": "Hide posts starting with @",
+            "help": "Each account can make an exception for posts with media."
+        },
+        {
+            "name": "posts_per_page",
+            "type": "number",
+            "label": "Posts per page",
+            "help": "How many load at a time on the page."
+        }
+    ],
+    "body": {
+        "enabled": true,
+        "blocks": [
+            "paragraph",
+            "list"
+        ]
+    },
+    "access": {
+        "read": "public",
+        "update": "admin"
+    }
+}

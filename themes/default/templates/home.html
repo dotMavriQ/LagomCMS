@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block content %}
+<section class="home container" data-lagom-live="true">
+<header class="home-intro">
+<h1 class="home-title">{{ d.title }}</h1>
+{%- if d.tagline %}<p class="lede">{% for line in d.tagline %}{% if not loop.first %}<br>{% endif %}{{ line }}{% endfor %}</p>{% endif %}
+{%- if d.body %}<div class="prose">{{ d.body|safe }}</div>{% endif %}
+{%- if d.buttons %}
+<ul class="home-links" role="list">
+{%- for b in d.buttons %}<li><a href="{{ b.href }}"{% if b.target %} target="{{ b.target }}"{% endif %}{% if b.rel %} rel="{{ b.rel }}"{% endif %}{% if b.m %} data-m="{{ b.m }}"{% endif %}>{{ b.icon|safe }}{{ b.label }}</a></li>{% endfor %}
+</ul>
+{%- endif %}
+</header>
+{%- if d.latest %}
+<section class="home-latest" aria-labelledby="latest-title">
+<h2 id="latest-title">{{ "Latest posts"|ui }}</h2>
+<ul class="home-posts" role="list">
+{%- for p in d.latest %}
+<li><article>
+<h3><a href="{{ p.url }}">{{ p.title }}</a></h3>
+<p class="post-meta"><time datetime="{{ p.pub_iso }}">{{ p.pub_human }}</time></p>
+{%- if p.description %}<p>{{ p.description }}</p>{% endif %}
+</article></li>
+{%- endfor %}
+</ul>
+<p><a class="more-link" href="/blog">{{ "All posts"|ui }} →</a></p>
+</section>
+{%- endif %}
+</section>
+{% endblock %}

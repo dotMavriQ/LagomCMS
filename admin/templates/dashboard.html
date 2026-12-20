@@ -1,0 +1,27 @@
+<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs"><span>{{ "Start"|tr }}</span></nav>
+    <span class="bar__spacer"></span>
+    <a class="button" href="/" target="_blank" rel="noopener">{{ icon('external') }} {{ 'View site'|tr }}</a>
+    {% if has_projects %}<a class="button" href="/admin/projects/new">{{ "New project"|tr }}</a>{% endif %}
+    <a class="button button--primary" href="/admin/posts/new">{{ icon('plus') }} {{ 'New post'|tr }}</a>
+</header>
+<div class="start">
+    <section class="tiles" aria-label="{{ "At a glance"|tr }}">
+        <a class="tile" href="/admin/posts"><span class="tile__label">{{ "Published"|tr }}</span><span class="tile__value">{{ counts.published }}</span><span class="tile__note">{{ counts.archived }} {{ 'archived'|tr }}</span></a>
+        <a class="tile" href="/admin/posts"><span class="tile__label">{{ "Drafts"|tr }}</span><span class="tile__value">{{ counts.draft }}</span><span class="tile__note">{{ ('nothing in progress' if counts.draft == 0 else 'in progress')|tr }}</span></a>
+        <div class="tile"><span class="tile__label">{{ "Words published"|tr }}</span><span class="tile__value">{{ words_fmt }}</span><span class="tile__note">{{ 'about {n} a post'|tr|replace('{n}', per_post|string) }}</span></div>
+        {% if latest %}<a class="tile" href="/admin/posts/{{ latest.slug }}"><span class="tile__label">{{ "Last published"|tr }}</span><span class="tile__value">{{ latest.ago }}</span><span class="tile__note">{{ latest.title }}</span></a>{% endif %}
+    </section>
+    <section class="panel">
+        <h2 class="panel__title">{{ "Posts published per month"|tr }} <small>{{ year_total }} {{ 'in the last twelve'|tr }}</small></h2>
+        <ol class="months">
+            {% for m in months %}<li class="months__month" tabindex="0" data-tip="{{ m.label|tr }}: {{ m.count }} {{ ('post' if m.count == 1 else 'posts')|tr }}"><span class="months__bar{% if m.count == 0 %} months__bar--none{% endif %}" style="height: {{ m.height }}%"></span><span class="months__name" aria-hidden="true">{{ (m.label|tr)[:3] }}</span><span class="sr-only">{{ m.label|tr }}: {{ m.count }} {{ ('post' if m.count == 1 else 'posts')|tr }}</span></li>{% endfor %}
+        </ol>
+    </section>
+    <div class="start__columns">
+        {% if drafts %}<section class="panel"><h2 class="panel__title">{{ "Drafts"|tr }}</h2><ul class="shortlist">{% for p in drafts %}<li><a href="/admin/posts/{{ p.slug }}">{{ p.title }}</a><small>{{ p.words }} {{ 'words'|tr }} · {{ 'edited'|tr }} {{ p.ago }}</small></li>{% endfor %}</ul></section>{% endif %}
+        <section class="panel"><h2 class="panel__title">{{ "Recently edited"|tr }}</h2><ul class="shortlist">{% for p in recent %}<li><a href="/admin/posts/{{ p.slug }}">{{ p.title }}</a><small>{{ p.status|tr }} · {{ 'edited'|tr }} {{ p.ago }}</small></li>{% endfor %}</ul></section>
+        {% if attention %}<section class="panel"><h2 class="panel__title">{{ "Worth a look"|tr }} <small>{{ attention_total }}</small></h2><ul class="shortlist">{% for a in attention %}<li><a href="/admin/posts/{{ a.slug }}">{{ a.title }}</a><small>{{ a.problem }}</small></li>{% endfor %}</ul></section>{% endif %}
+    </div>
+</div>

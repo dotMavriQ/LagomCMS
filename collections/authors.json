@@ -1,0 +1,27 @@
+{
+    "name": "authors",
+    "label": "Authors",
+    "group": "Blog",
+    "order": 70,
+    "hidden": true,
+    "fields": [
+        {
+            "name": "title",
+            "type": "text",
+            "required": true,
+            "sortable": true,
+            "filterable": true
+        },
+        {
+            "name": "bio",
+            "type": "text"
+        }
+    ],
+    "body": {
+        "enabled": true
+    },
+    "access": {
+        "read": "public",
+        "create": "editor"
+    }
+}

@@ -1,0 +1,52 @@
+{
+    "name": "pages",
+    "label": "Pages",
+    "group": "Site",
+    "order": 20,
+    "seo": true,
+    "body": {
+        "enabled": true,
+        "blocks": [
+            "paragraph",
+            "heading",
+            "code",
+            "blockquote",
+            "list",
+            "table",
+            "thematic_break",
+            "image",
+            "gallery",
+            "callout"
+        ]
+    },
+    "access": {
+        "read": "published",
+        "create": "editor",
+        "update": "editor",
+        "delete": "admin"
+    },
+    "fields": [
+        {
+            "name": "title",
+            "type": "text",
+            "label": "Title",
+            "required": true
+        },
+        {
+            "name": "status",
+            "type": "select",
+            "required": true,
+            "default": "draft",
+            "options": [
+                "draft",
+                "published"
+            ]
+        },
+        {
+            "name": "summary",
+            "type": "text",
+            "label": "Summary",
+            "help": "One or two sentences for search results and link previews. Leave empty to use the start of the page."
+        }
+    ]
+}

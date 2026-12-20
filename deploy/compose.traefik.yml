@@ -1,0 +1,44 @@
+# Public routes through Traefik, on top of compose.yml:
+#
+#   docker compose -f compose.yml -f compose.traefik.yml --env-file .env up -d
+#
+# Expects a running Traefik with entrypoints "web" (80) and "websecure" (443), a
+# certificate resolver (CERT_RESOLVER), and a shared Docker network (TRAEFIK_NETWORK).
+# www.<domain> redirects to <domain>. Running more than one site on the same Traefik:
+# give each its own router names below (the part after "routers." and "middlewares.").
+services:
+  lagom:
+    ports: !reset []
+    networks: [traefik]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-web}
+      traefik.http.services.lagom.loadbalancer.server.port: "4702"
+      traefik.http.middlewares.lagom-compress.compress: "true"
+
+      # http -> https
+      traefik.http.middlewares.lagom-https.redirectscheme.scheme: https
+      traefik.http.middlewares.lagom-https.redirectscheme.permanent: "true"
+      traefik.http.routers.lagom.rule: Host(`${SITE_DOMAIN}`) || Host(`www.${SITE_DOMAIN}`)
+      traefik.http.routers.lagom.entrypoints: web
+      traefik.http.routers.lagom.middlewares: lagom-https
+
+      # the site
+      traefik.http.routers.lagom-secure.rule: Host(`${SITE_DOMAIN}`)
+      traefik.http.routers.lagom-secure.entrypoints: websecure
+      traefik.http.routers.lagom-secure.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.lagom-secure.middlewares: lagom-compress
+
+      # www.<domain> -> <domain>
+      traefik.http.middlewares.lagom-www.redirectregex.regex: "^https://www\\.(.+)"
+      traefik.http.middlewares.lagom-www.redirectregex.replacement: "https://$${1}"
+      traefik.http.middlewares.lagom-www.redirectregex.permanent: "true"
+      traefik.http.routers.lagom-www.rule: Host(`www.${SITE_DOMAIN}`)
+      traefik.http.routers.lagom-www.entrypoints: websecure
+      traefik.http.routers.lagom-www.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.lagom-www.middlewares: lagom-www
+
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK:-web}
+    external: true

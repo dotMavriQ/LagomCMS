@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}<div class="reading-progress" aria-hidden="true"><div id="reading-progress"></div></div><article class="post container"><header class="post-header">
+{%- if post.hero %}<div class="art post-hero" style="--art:url(&quot;{{ post.hero.src }}&quot;);--ar:{{ post.hero.ar }};view-transition-name:hero-{{ post.id }}" role="img" aria-label="{{ t.illustration_for|replace('{title}', post.title) }}"></div>{% endif -%}
+<div><p class="post-meta"><time datetime="{{ post.pub_iso }}">{{ post.pub_human }}</time><span aria-hidden="true">·</span><span>{{ t.min_read|replace('{n}', post.minutes|string) }}</span></p><h1 style="view-transition-name:title-{{ post.id }}">{{ post.title }}</h1>
+{%- if post.versions %}<nav class="post-langs" aria-label="{{ t.other_languages }}"><ul role="list">{% for v in post.versions %}<li><a href="{{ v.url }}" hreflang="{{ v.lang.code }}" lang="{{ v.lang.code }}"{% if v.current %} aria-current="page"{% endif %}>{% if v.lang.flag %}<span aria-hidden="true">{{ v.lang.flag }}</span> {% endif %}{{ v.lang.native }}</a></li>{% endfor %}</ul></nav>{% endif -%}
+{%- if post.tags %}<ul class="post-tags" role="list" aria-label="{{ t.tags }}">{% for t in post.tags %}<li data-hue="{{ t.hue }}"><a href="/blog?tags={{ t.name|urlencode }}">{{ t.name }}</a></li>{% endfor %}</ul>{% endif -%}
+</div></header><div class="post-layout">
+{%- if post.toc|length > 1 %}<details class="toc"><summary>{{ t.on_this_page }}</summary><nav aria-label="{{ t.toc }}"><ol role="list">{% for h in post.toc %}<li{% if h.depth == 3 %} class="toc-sub"{% endif %}><a href="#{{ h.slug }}">{{ h.text }}</a></li>{% endfor %}</ol></nav></details>{% endif -%}
+<div class="post-body">{{ post.series_html|safe }}<div class="prose">{{ post.html|safe }}</div></div></div><nav class="post-nav" aria-label="{{ t.more_posts }}">
+{%- if post.prev %}<a class="post-nav__link" href="/blog/{{ post.prev.id }}" rel="prev"><span class="post-nav__dir">{{ t.older }}</span><span>{{ post.prev.title }}</span></a>{% endif -%}
+{%- if post.next %}<a class="post-nav__link post-nav__link--next" href="/blog/{{ post.next.id }}" rel="next"><span class="post-nav__dir">{{ t.newer }}</span><span>{{ post.next.title }}</span></a>{% endif -%}
+</nav></article>{% endblock %}

@@ -1,0 +1,29 @@
+<header class="bar">
+    <button class="ghost" type="button" data-toggle-sidebar title="{{ "Show or hide the sidebar"|tr }}">{{ icon('sidebar') }}</button>
+    <nav class="crumbs"><span>{{ "Account"|tr }}</span></nav>
+</header>
+<form class="note stack" method="post" action="/admin/account">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <label class="field"><span>{{ "Editor language"|tr }}</span>
+        <select name="editor_language">
+            {% for l in interface_languages %}<option lang="{{ l.code }}" value="{{ l.code }}"{% if l.code == user.editor_language %} selected{% endif %}>{{ l.native }}</option>{% endfor %}
+        </select>
+        <small>{{ "Only affects your account. The public site keeps its own language."|tr }}</small>
+    </label>
+    <p><button class="button button--primary" type="submit">{{ "Save language"|tr }}</button></p>
+</form>
+<form class="note stack" method="post" action="/admin/account">
+    <input type="hidden" name="csrf" value="{{ user.csrf }}">
+    <h1 class="note__title">{{ user.email }}</h1>
+    {% if error %}<p class="notice notice--error" role="alert">{{ error|tr }}</p>{% elif saved %}<p class="notice" role="status">{{ "Password changed. Anywhere else you were signed in has been signed out."|tr }}</p>{% endif %}
+    <input type="text" name="email" value="{{ user.email }}" autocomplete="username" hidden readonly>
+    <label class="field"><span>{{ "Current password"|tr }}</span><input type="password" name="current" autocomplete="current-password" required></label>
+    <label class="field"><span>{{ "New password"|tr }}</span><input type="password" name="password" autocomplete="new-password" minlength="10" required><small>{{ "At least 10 characters. Long beats clever."|tr }}</small></label>
+    <label class="field"><span>{{ "New password, once more"|tr }}</span><input type="password" name="repeat" autocomplete="new-password" minlength="10" required></label>
+    <p><button class="button button--primary" type="submit">{{ "Change password"|tr }}</button></p>
+</form>
+<section class="note stack">
+    <h2 class="panel__title">{{ "On the site"|tr }}</h2>
+    <label class="field field--check"><input type="checkbox" data-orb-pref> <span>{{ "Show the editing circle on the site while I'm signed in"|tr }}</span></label>
+    <small>{{ "Hidden it from the site? Bring it back here, or press"|tr }} <kbd>Alt</kbd>+<kbd>.</kbd> {{ "on any page."|tr }}</small>
+</section>

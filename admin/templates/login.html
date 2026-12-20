@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include "head.html" %}
+</head>
+<body class="door">
+    <main class="door__card">
+        <h1 class="door__title"><span class="brand__mark" aria-hidden="true"></span><span class="sr-only">LagomCMS</span></h1>
+        {% if setup %}<p>Make the first account. It can do everything.</p>{% endif %}
+        {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{{ '/admin/setup' if setup else '/admin/login' }}" class="stack">
+            {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+            <label class="field"><span>Username or email</span><input type="text" name="email" autocapitalize="none" spellcheck="false" value="{{ email }}" autocomplete="username" required autofocus></label>
+            <label class="field"><span>Password</span><input type="password" name="password" autocomplete="{{ 'new-password' if setup else 'current-password' }}"{% if setup %} minlength="10"{% endif %} required>{% if setup %}<small>At least 10 characters. Long beats clever.</small>{% endif %}</label>
+            <button class="button button--primary" type="submit">{{ 'Create account' if setup else 'Sign in' }}</button>
+        </form>
+    </main>
+</body>
+</html>
